@@ -1,0 +1,451 @@
+{
+  "mesh_info": {
+    "CaseA": {
+      "npz_path": "results/fea/CaseA.c3d10.npz",
+      "n_nodes": 179077,
+      "n_elems": 103510,
+      "mesh_volume_cm3": 822.4666764218113,
+      "mesh_mass_kg": 2.195986026046236
+    },
+    "CaseB": {
+      "npz_path": "results/fea/CaseB.c3d10.npz",
+      "n_nodes": 140148,
+      "n_elems": 80632,
+      "mesh_volume_cm3": 518.4843303544764,
+      "mesh_mass_kg": 1.3843531620464518
+    },
+    "CaseC": {
+      "npz_path": "results/fea/CaseC.c3d10.npz",
+      "n_nodes": 168558,
+      "n_elems": 93884,
+      "mesh_volume_cm3": 491.2419041378872,
+      "mesh_mass_kg": 1.3116158840481589
+    },
+    "CaseD": {
+      "npz_path": "results/fea/CaseD.c3d10.npz",
+      "n_nodes": 154327,
+      "n_elems": 86589,
+      "mesh_volume_cm3": 525.9025479662029,
+      "mesh_mass_kg": 1.4041598030697617
+    }
+  },
+  "static_and_fatigue": {
+    "CaseA": {
+      "case_name": "CaseA",
+      "n_nodes": 179077,
+      "n_elems": 103510,
+      "load_cases": [
+        {
+          "name": "LC1_HeelStrike",
+          "compliance_J": 0.007180357360290415,
+          "max_disp_mm": 0.05291436688859085,
+          "vm_max_structural_MPa": 5.273606878808753,
+          "vm_max_raw_MPa": 7.223974681111985,
+          "vm_p999_MPa": 4.229838415908044,
+          "safety_factor_Z": 43.61341398507019,
+          "safety_factor_raw_Z": 31.838428310299136
+        },
+        {
+          "name": "LC2_PushOff",
+          "compliance_J": 0.03689858612553936,
+          "max_disp_mm": 0.11256542361180719,
+          "vm_max_structural_MPa": 11.147580268293744,
+          "vm_max_raw_MPa": 14.509466541395966,
+          "vm_p999_MPa": 10.27303866313417,
+          "safety_factor_Z": 20.632280231627696,
+          "safety_factor_raw_Z": 15.851719933589752
+        },
+        {
+          "name": "LC3_LandingImpact",
+          "compliance_J": 0.08341989898188329,
+          "max_disp_mm": 0.1712920319377644,
+          "vm_max_structural_MPa": 18.077753758231882,
+          "vm_max_raw_MPa": 23.820143504621715,
+          "vm_p999_MPa": 15.281575514819181,
+          "safety_factor_Z": 12.722819608894564,
+          "safety_factor_raw_Z": 9.655693298210993
+        },
+        {
+          "name": "LC4_DeepSquat",
+          "compliance_J": 0.1164218152600824,
+          "max_disp_mm": 0.20434861906896956,
+          "vm_max_structural_MPa": 19.168597354640195,
+          "vm_max_raw_MPa": 26.28612444842815,
+          "vm_p999_MPa": 17.416137539608496,
+          "safety_factor_Z": 11.99879134319253,
+          "safety_factor_raw_Z": 8.749863466987941
+        },
+        {
+          "name": "LC5_LateralTurn",
+          "compliance_J": 0.22376138407480486,
+          "max_disp_mm": 0.2387562966761817,
+          "vm_max_structural_MPa": 31.639506220688336,
+          "vm_max_raw_MPa": 43.894578927023524,
+          "vm_p999_MPa": 28.20915691085435,
+          "safety_factor_Z": 7.2693928405750015,
+          "safety_factor_raw_Z": 5.239827004204417
+        }
+      ],
+      "worst_vm_structural_MPa": 31.639506220688336,
+      "min_static_SF_Z": 7.2693928405750015,
+      "fatigue_goodman": {
+        "sigma_e_asbuilt_MPa": 71.5,
+        "sigma_uts_Z_MPa": 375.0,
+        "max_alt_stress_MPa": 4.246007766767829,
+        "min_fatigue_SF_struct": 14.639289625185782,
+        "min_fatigue_SF_raw": 9.428671554715079,
+        "infinite_life_1e7_pass": true
+      }
+    },
+    "CaseB": {
+      "case_name": "CaseB",
+      "n_nodes": 140148,
+      "n_elems": 80632,
+      "load_cases": [
+        {
+          "name": "LC1_HeelStrike",
+          "compliance_J": 0.01827688216184585,
+          "max_disp_mm": 0.15229129322426807,
+          "vm_max_structural_MPa": 37.48309957090929,
+          "vm_max_raw_MPa": 37.48309957090929,
+          "vm_p999_MPa": 15.523164900914033,
+          "safety_factor_Z": 6.136098738710058,
+          "safety_factor_raw_Z": 6.136098738710058
+        },
+        {
+          "name": "LC2_PushOff",
+          "compliance_J": 0.2509275209920571,
+          "max_disp_mm": 0.6792104770297938,
+          "vm_max_structural_MPa": 214.47996180951264,
+          "vm_max_raw_MPa": 214.47996180951264,
+          "vm_p999_MPa": 90.36537293068854,
+          "safety_factor_Z": 1.0723612502517659,
+          "safety_factor_raw_Z": 1.0723612502517659
+        },
+        {
+          "name": "LC3_LandingImpact",
+          "compliance_J": 0.09561684089560821,
+          "max_disp_mm": 0.2567880483998897,
+          "vm_max_structural_MPa": 89.89870853157348,
+          "vm_max_raw_MPa": 89.89870853157348,
+          "vm_p999_MPa": 38.651512872261385,
+          "safety_factor_Z": 2.55843497372625,
+          "safety_factor_raw_Z": 2.55843497372625
+        },
+        {
+          "name": "LC4_DeepSquat",
+          "compliance_J": 0.9810701506310111,
+          "max_disp_mm": 1.32374036698551,
+          "vm_max_structural_MPa": 442.78781187244755,
+          "vm_max_raw_MPa": 442.78781187244755,
+          "vm_p999_MPa": 185.8780460462255,
+          "safety_factor_Z": 0.5194361584330496,
+          "safety_factor_raw_Z": 0.5194361584330496
+        },
+        {
+          "name": "LC5_LateralTurn",
+          "compliance_J": 1.2449919808254075,
+          "max_disp_mm": 1.1424761155096417,
+          "vm_max_structural_MPa": 274.60449854949576,
+          "vm_max_raw_MPa": 274.60449854949576,
+          "vm_p999_MPa": 99.16893985669796,
+          "safety_factor_Z": 0.8375682161614112,
+          "safety_factor_raw_Z": 0.8375682161614112
+        }
+      ],
+      "worst_vm_structural_MPa": 442.78781187244755,
+      "min_static_SF_Z": 0.5194361584330496,
+      "fatigue_goodman": {
+        "sigma_e_asbuilt_MPa": 71.5,
+        "sigma_uts_Z_MPa": 375.0,
+        "max_alt_stress_MPa": 89.17568700239951,
+        "min_fatigue_SF_struct": 0.8017880478798678,
+        "min_fatigue_SF_raw": 0.8017880478798678,
+        "infinite_life_1e7_pass": false
+      }
+    },
+    "CaseC": {
+      "case_name": "CaseC",
+      "n_nodes": 168558,
+      "n_elems": 93884,
+      "load_cases": [
+        {
+          "name": "LC1_HeelStrike",
+          "compliance_J": 0.00982211263788391,
+          "max_disp_mm": 0.0740674185244369,
+          "vm_max_structural_MPa": 15.022863981978071,
+          "vm_max_raw_MPa": 15.022863981978071,
+          "vm_p999_MPa": 7.953702858379855,
+          "safety_factor_Z": 15.309996833887045,
+          "safety_factor_raw_Z": 15.309996833887045
+        },
+        {
+          "name": "LC2_PushOff",
+          "compliance_J": 0.049173488422579945,
+          "max_disp_mm": 0.14837149255648435,
+          "vm_max_structural_MPa": 16.69431411158856,
+          "vm_max_raw_MPa": 16.69431411158856,
+          "vm_p999_MPa": 11.502074847360165,
+          "safety_factor_Z": 13.777145827173738,
+          "safety_factor_raw_Z": 13.777145827173738
+        },
+        {
+          "name": "LC3_LandingImpact",
+          "compliance_J": 0.11022992836933447,
+          "max_disp_mm": 0.2270088866258158,
+          "vm_max_structural_MPa": 31.124106548034437,
+          "vm_max_raw_MPa": 31.124106548034437,
+          "vm_p999_MPa": 19.810845283767613,
+          "safety_factor_Z": 7.3897703583888115,
+          "safety_factor_raw_Z": 7.3897703583888115
+        },
+        {
+          "name": "LC4_DeepSquat",
+          "compliance_J": 0.1650247850035214,
+          "max_disp_mm": 0.28188390798053226,
+          "vm_max_structural_MPa": 36.09054522259535,
+          "vm_max_raw_MPa": 36.09054522259535,
+          "vm_p999_MPa": 22.32643213881638,
+          "safety_factor_Z": 6.372860220909131,
+          "safety_factor_raw_Z": 6.372860220909131
+        },
+        {
+          "name": "LC5_LateralTurn",
+          "compliance_J": 0.3312930573160678,
+          "max_disp_mm": 0.35663880310949353,
+          "vm_max_structural_MPa": 97.45090731152789,
+          "vm_max_raw_MPa": 97.45090731152789,
+          "vm_p999_MPa": 51.62061842487148,
+          "safety_factor_Z": 2.360162735732603,
+          "safety_factor_raw_Z": 2.360162735732603
+        }
+      ],
+      "worst_vm_structural_MPa": 97.45090731152789,
+      "min_static_SF_Z": 2.360162735732603,
+      "fatigue_goodman": {
+        "sigma_e_asbuilt_MPa": 71.5,
+        "sigma_uts_Z_MPa": 375.0,
+        "max_alt_stress_MPa": 6.278896302104784,
+        "min_fatigue_SF_struct": 11.387351623569907,
+        "min_fatigue_SF_raw": 8.082256239766197,
+        "infinite_life_1e7_pass": true
+      }
+    },
+    "CaseD": {
+      "case_name": "CaseD",
+      "n_nodes": 154327,
+      "n_elems": 86589,
+      "load_cases": [
+        {
+          "name": "LC1_HeelStrike",
+          "compliance_J": 0.009870611063050806,
+          "max_disp_mm": 0.07660456668738817,
+          "vm_max_structural_MPa": 28.591288525255575,
+          "vm_max_raw_MPa": 28.591288525255575,
+          "vm_p999_MPa": 12.349733237781027,
+          "safety_factor_Z": 8.044408344759763,
+          "safety_factor_raw_Z": 8.044408344759763
+        },
+        {
+          "name": "LC2_PushOff",
+          "compliance_J": 0.049356336990509904,
+          "max_disp_mm": 0.15330575240224648,
+          "vm_max_structural_MPa": 19.35388122256854,
+          "vm_max_raw_MPa": 19.35388122256854,
+          "vm_p999_MPa": 11.980076442866281,
+          "safety_factor_Z": 11.883921232904813,
+          "safety_factor_raw_Z": 11.883921232904813
+        },
+        {
+          "name": "LC3_LandingImpact",
+          "compliance_J": 0.10749549043064896,
+          "max_disp_mm": 0.22765174838052726,
+          "vm_max_structural_MPa": 72.30337099513706,
+          "vm_max_raw_MPa": 72.30337099513706,
+          "vm_p999_MPa": 43.96167116912624,
+          "safety_factor_Z": 3.1810411718627782,
+          "safety_factor_raw_Z": 3.1810411718627782
+        },
+        {
+          "name": "LC4_DeepSquat",
+          "compliance_J": 0.17122506541741567,
+          "max_disp_mm": 0.2973285553364836,
+          "vm_max_structural_MPa": 66.37608770863385,
+          "vm_max_raw_MPa": 66.37608770863385,
+          "vm_p999_MPa": 44.05462719922079,
+          "safety_factor_Z": 3.46510329155906,
+          "safety_factor_raw_Z": 3.46510329155906
+        },
+        {
+          "name": "LC5_LateralTurn",
+          "compliance_J": 0.33290553653870564,
+          "max_disp_mm": 0.3643311457641956,
+          "vm_max_structural_MPa": 148.26261064412188,
+          "vm_max_raw_MPa": 148.26261064412188,
+          "vm_p999_MPa": 71.87690915989256,
+          "safety_factor_Z": 1.5513014306221427,
+          "safety_factor_raw_Z": 1.5513014306221427
+        }
+      ],
+      "worst_vm_structural_MPa": 148.26261064412188,
+      "min_static_SF_Z": 1.5513014306221427,
+      "fatigue_goodman": {
+        "sigma_e_asbuilt_MPa": 71.5,
+        "sigma_uts_Z_MPa": 375.0,
+        "max_alt_stress_MPa": 5.11638771736144,
+        "min_fatigue_SF_struct": 7.778519883274581,
+        "min_fatigue_SF_raw": 7.778519883274581,
+        "infinite_life_1e7_pass": true
+      }
+    }
+  },
+  "buckling_and_modal": {
+    "CaseA": {
+      "case_name": "CaseA",
+      "natural_frequencies_Hz": [
+        372.2927,
+        382.7809,
+        1593.663,
+        1692.017,
+        1781.54,
+        2597.286
+      ],
+      "buckling_factors": [
+        367.8841,
+        604.7549,
+        1187.422
+      ],
+      "first_buckling_factor_lambda1": 367.8841
+    },
+    "CaseC": {
+      "case_name": "CaseC",
+      "natural_frequencies_Hz": [
+        363.9315,
+        415.7162,
+        1468.495,
+        1685.389,
+        1761.772,
+        1837.18
+      ],
+      "buckling_factors": [
+        35.56834,
+        39.25501,
+        50.84734
+      ],
+      "first_buckling_factor_lambda1": 35.56834
+    },
+    "CaseD": {
+      "case_name": "CaseD",
+      "natural_frequencies_Hz": [
+        299.9848,
+        376.5647,
+        1285.306,
+        1496.007,
+        1620.682,
+        2714.634
+      ],
+      "buckling_factors": [
+        158.597,
+        242.6862,
+        312.5015
+      ],
+      "first_buckling_factor_lambda1": 158.597
+    }
+  },
+  "transient_impact": {
+    "CaseA": {
+      "case_name": "CaseA",
+      "dyn_time_s": 128.1452238750062,
+      "n_saved_steps": 40,
+      "static_lc3_vm_MPa": 18.077753758231882,
+      "static_lc3_disp_mm": 0.1712920319377644,
+      "peak_transient_disp_mm": 0.18548055162235338,
+      "peak_transient_vm_modal_raw_MPa": 19.913948654410756,
+      "peak_transient_vm_MPa": 19.913948654410756,
+      "DAF_disp": 1.0828323391583334,
+      "DAF_vm_raw": 1.1015720714385073,
+      "DAF": 1.1015720714385073,
+      "dynamic_safety_factor_Z": 11.549693332620757
+    },
+    "CaseD": {
+      "case_name": "CaseD",
+      "dyn_time_s": 79.36632120900322,
+      "n_saved_steps": 40,
+      "static_lc3_vm_MPa": 72.30337099513706,
+      "static_lc3_disp_mm": 0.22765174838052726,
+      "peak_transient_disp_mm": 0.24544410942913178,
+      "peak_transient_vm_modal_raw_MPa": 86.94797727171708,
+      "peak_transient_vm_MPa": 86.94797727171708,
+      "DAF_disp": 1.0781560483289767,
+      "DAF_vm_raw": 1.2025438935283526,
+      "DAF": 1.2025438935283526,
+      "dynamic_safety_factor_Z": 2.6452599268783183
+    }
+  },
+  "mesh_convergence_caseD": [
+    {
+      "grid": "M1_Coarse",
+      "lc_global_mm": 18.0,
+      "lc_bore_mm": 8.0,
+      "n_elems": 62655,
+      "n_nodes": 122913,
+      "ccx_time_s": 14.068158417008817,
+      "max_disp_mm": 0.22722289228281203,
+      "vm_max_MPa": 72.21829629588208,
+      "vm_p999_MPa": 51.066860081785606,
+      "compliance_J": 0.10728490220808111,
+      "rel_err_disp_pct": 0.30652226012585665,
+      "rel_err_vm_pct": 0.159930555349189,
+      "rel_err_vmp999_pct": 72.39171181762686,
+      "rel_err_C_pct": 0.31588646028034456
+    },
+    {
+      "grid": "M2_Medium",
+      "lc_global_mm": 7.5,
+      "lc_bore_mm": 3.2,
+      "n_elems": 71410,
+      "n_nodes": 134276,
+      "ccx_time_s": 16.749118624982657,
+      "max_disp_mm": 0.22753035482338968,
+      "vm_max_MPa": 72.27342001381449,
+      "vm_p999_MPa": 48.44832637580565,
+      "compliance_J": 0.10743347398141065,
+      "rel_err_disp_pct": 0.17162383665727468,
+      "rel_err_vm_pct": 0.08372333212877212,
+      "rel_err_vmp999_pct": 63.55205519289835,
+      "rel_err_C_pct": 0.1778405170342525
+    },
+    {
+      "grid": "M3_Fine",
+      "lc_global_mm": 5.5,
+      "lc_bore_mm": 2.4,
+      "n_elems": 86589,
+      "n_nodes": 154327,
+      "ccx_time_s": 22.52386166600627,
+      "max_disp_mm": 0.22765174838052726,
+      "vm_max_MPa": 72.30337099513706,
+      "vm_p999_MPa": 45.379960537640535,
+      "compliance_J": 0.10749549043064896,
+      "rel_err_disp_pct": 0.11836271598111969,
+      "rel_err_vm_pct": 0.042316815933354075,
+      "rel_err_vmp999_pct": 53.19385344568187,
+      "rel_err_C_pct": 0.12021773284033238
+    },
+    {
+      "grid": "M4_Ultra",
+      "lc_global_mm": 3.2,
+      "lc_bore_mm": 1.5,
+      "n_elems": 190272,
+      "n_nodes": 292646,
+      "ccx_time_s": 223.1926277919847,
+      "max_disp_mm": 0.22792152248484585,
+      "vm_max_MPa": 72.33398043249395,
+      "vm_p999_MPa": 29.622572653498114,
+      "compliance_J": 0.10762487461488322,
+      "rel_err_disp_pct": 0.0,
+      "rel_err_vm_pct": 0.0,
+      "rel_err_vmp999_pct": 0.0,
+      "rel_err_C_pct": 0.0
+    }
+  ]
+}

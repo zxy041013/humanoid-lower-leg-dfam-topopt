@@ -1,0 +1,17 @@
+name: legpaper
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy>=2.0
+  - scipy>=1.14
+  - matplotlib>=3.9
+  - scikit-image>=0.24
+  - trimesh>=4.4
+  - pyvista>=0.44
+  - gmsh>=4.13
+  - calculix>=2.21
+  - pip
+  - pip:
+      - mujoco>=3.2
+      - python-gmsh>=4.13

@@ -1,0 +1,98 @@
+{
+  "mesh_info": {
+    "npz_path": "results/fea/Pareto_AM55.c3d10.npz",
+    "n_nodes": 163547,
+    "n_elems": 91175,
+    "mesh_volume_cm3": 512.8816964913152,
+    "mesh_mass_kg": 1.3693941296318117,
+    "mesh_time_s": 5.542572874983307
+  },
+  "static_and_fatigue": {
+    "case_name": "Pareto_AM55",
+    "n_nodes": 163547,
+    "n_elems": 91175,
+    "ccx_time_s": 93.98057320798398,
+    "load_cases": [
+      {
+        "name": "LC1_HeelStrike",
+        "compliance_J": 0.009173252453254696,
+        "max_disp_mm": 0.06923317136747095,
+        "vm_max_structural_MPa": 9.124361670018347,
+        "vm_max_raw_MPa": 9.124361670018347,
+        "vm_p999_MPa": 4.948598763212368,
+        "safety_factor_Z": 25.20724279877625,
+        "safety_factor_raw_Z": 25.20724279877625
+      },
+      {
+        "name": "LC2_PushOff",
+        "compliance_J": 0.04645815005920538,
+        "max_disp_mm": 0.14172476907235235,
+        "vm_max_structural_MPa": 18.96384824492909,
+        "vm_max_raw_MPa": 18.96384824492909,
+        "vm_p999_MPa": 11.335442324255423,
+        "safety_factor_Z": 12.128340040977797,
+        "safety_factor_raw_Z": 12.128340040977797
+      },
+      {
+        "name": "LC3_LandingImpact",
+        "compliance_J": 0.1050769942613929,
+        "max_disp_mm": 0.21683968480641636,
+        "vm_max_structural_MPa": 19.364622745575268,
+        "vm_max_raw_MPa": 28.917987731087187,
+        "vm_p999_MPa": 15.781538232125312,
+        "safety_factor_Z": 11.877329242190065,
+        "safety_factor_raw_Z": 7.95352713123767
+      },
+      {
+        "name": "LC4_DeepSquat",
+        "compliance_J": 0.15901582222775867,
+        "max_disp_mm": 0.27312611316383295,
+        "vm_max_structural_MPa": 37.40611193033269,
+        "vm_max_raw_MPa": 37.40611193033269,
+        "vm_p999_MPa": 20.759430819680833,
+        "safety_factor_Z": 6.148727791553565,
+        "safety_factor_raw_Z": 6.148727791553565
+      },
+      {
+        "name": "LC5_LateralTurn",
+        "compliance_J": 0.2946165112673857,
+        "max_disp_mm": 0.3213586883126704,
+        "vm_max_structural_MPa": 67.9637641567181,
+        "vm_max_raw_MPa": 67.9637641567181,
+        "vm_p999_MPa": 37.71660153577344,
+        "safety_factor_Z": 3.384156290543906,
+        "safety_factor_raw_Z": 3.384156290543906
+      }
+    ],
+    "worst_vm_structural_MPa": 67.9637641567181,
+    "min_static_SF_Z": 3.384156290543906,
+    "fatigue_goodman": {
+      "sigma_e_asbuilt_MPa": 71.5,
+      "sigma_uts_Z_MPa": 375.0,
+      "max_alt_stress_MPa": 6.919692410425462,
+      "min_fatigue_SF_struct": 10.332829229847771,
+      "min_fatigue_SF_raw": 8.306040841895053,
+      "infinite_life_1e7_pass": true
+    }
+  },
+  "buckling_and_modal": {
+    "case_name": "Pareto_AM55",
+    "modal_time_s": 34.712541917018825,
+    "natural_frequencies_Hz": [
+      359.2902,
+      408.0615,
+      1562.569,
+      1610.795,
+      1754.325,
+      2183.659
+    ],
+    "buckle_time_s": 45.03181479201885,
+    "buckling_factors": [
+      233.019,
+      337.5607,
+      413.1278
+    ],
+    "first_buckling_factor_lambda1": 233.019
+  },
+  "total_wall_s": 183.91621899604797
+}

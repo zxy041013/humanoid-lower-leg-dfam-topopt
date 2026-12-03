@@ -1,0 +1,154 @@
+{
+  "CaseA_CAD": {
+    "structural_mass_kg": 2.1897306826654552,
+    "total_shin_mass_kg": 3.339730682665455,
+    "Iyy_knee_struct_kg_m2": 0.09526596788358545,
+    "Iyy_knee_total_kg_m2": 0.13256836788358542
+  },
+  "CaseD_CAD": {
+    "structural_mass_kg": 1.4316343121696917,
+    "total_shin_mass_kg": 2.5816343121696916,
+    "Iyy_knee_struct_kg_m2": 0.06716333875698188,
+    "Iyy_knee_total_kg_m2": 0.10446573875698187
+  },
+  "regimes": {
+    "walk_normal": {
+      "knee_peak_torque_Nm": {
+        "CaseA": 37.224587632154524,
+        "CaseD": 36.209911442188215,
+        "change_pct": -2.7258225127787146
+      },
+      "knee_rms_torque_Nm": {
+        "CaseA": 18.71730687292894,
+        "CaseD": 18.028653830653802,
+        "change_pct": -3.6792314564823716
+      },
+      "knee_peak_power_W": {
+        "CaseA": 77.25952006196452,
+        "CaseD": 75.24969684951061,
+        "change_pct": -2.6013923084714596
+      },
+      "knee_cycle_energy_J": {
+        "CaseA": 25.68046741891407,
+        "CaseD": 24.342499866219384,
+        "change_pct": -5.210059189612925
+      },
+      "knee_swing_peak_torque_Nm": {
+        "CaseA": 19.07737737285491,
+        "CaseD": 16.9352842575712,
+        "change_pct": -11.22844651766276
+      },
+      "knee_swing_rms_torque_Nm": {
+        "CaseA": 9.912494677665638,
+        "CaseD": 9.03868931445461,
+        "change_pct": -8.815191247263366
+      },
+      "knee_swing_energy_J": {
+        "CaseA": 9.212323433663151,
+        "CaseD": 8.382389307593812,
+        "change_pct": -9.008955580485171
+      }
+    },
+    "walk_brisk": {
+      "knee_peak_torque_Nm": {
+        "CaseA": 45.17326242955876,
+        "CaseD": 44.18100321666611,
+        "change_pct": -2.1965630984477476
+      },
+      "knee_rms_torque_Nm": {
+        "CaseA": 25.557595772954084,
+        "CaseD": 24.390983240031527,
+        "change_pct": -4.56464114733791
+      },
+      "knee_peak_power_W": {
+        "CaseA": 183.81352225984344,
+        "CaseD": 162.8876388400383,
+        "change_pct": -11.384300329234632
+      },
+      "knee_cycle_energy_J": {
+        "CaseA": 41.312143474384,
+        "CaseD": 38.67541882491676,
+        "change_pct": -6.382444549511615
+      },
+      "knee_swing_peak_torque_Nm": {
+        "CaseA": 38.394028924364584,
+        "CaseD": 34.20364552305871,
+        "change_pct": -10.914153889816664
+      },
+      "knee_swing_rms_torque_Nm": {
+        "CaseA": 20.64358973960926,
+        "CaseD": 18.726183167350037,
+        "change_pct": -9.28814511644871
+      },
+      "knee_swing_energy_J": {
+        "CaseA": 21.472790696348262,
+        "CaseD": 19.316555358894938,
+        "change_pct": -10.041709845474447
+      }
+    },
+    "landing_impact": {
+      "peak_grf_z_N": {
+        "CaseA": 2156.241760473452,
+        "CaseD": 2095.42967250347,
+        "change_pct": -2.820281523377468
+      },
+      "peak_grf_z_bw": {
+        "CaseA": 4.393594584492529,
+        "CaseD": 4.403129412782892,
+        "change_pct": 0.21701657053239906
+      },
+      "knee_peak_torque_Nm": {
+        "CaseA": 118.39632649210014,
+        "CaseD": 116.2483125593006,
+        "change_pct": -1.814257246353726
+      },
+      "knee_rms_torque_Nm": {
+        "CaseA": 34.18580683116611,
+        "CaseD": 33.6624677616524,
+        "change_pct": -1.5308665145694287
+      },
+      "knee_peak_power_W": {
+        "CaseA": 409.04904969169877,
+        "CaseD": 395.69132673501014,
+        "change_pct": -3.2655553085275177
+      },
+      "knee_energy_J": {
+        "CaseA": 23.889045383199615,
+        "CaseD": 23.43411829454538,
+        "change_pct": -1.9043334773610048
+      }
+    },
+    "deep_squat": {
+      "max_knee_flex_deg": {
+        "CaseA": 104.9264243655464,
+        "CaseD": 104.89539505614765,
+        "change_pct": -0.029572445250441216
+      },
+      "max_torso_pitch_deg": {
+        "CaseA": 56.09162641449459,
+        "CaseD": 55.977972485403264,
+        "change_pct": -0.20262191766641025
+      },
+      "knee_peak_torque_Nm": {
+        "CaseA": 73.30382858376184,
+        "CaseD": 73.30382858376184,
+        "change_pct": 0.0
+      },
+      "knee_rms_torque_Nm": {
+        "CaseA": 31.37035894413576,
+        "CaseD": 30.25905925550167,
+        "change_pct": -3.542515055734906
+      },
+      "knee_peak_power_W": {
+        "CaseA": 174.24077533306655,
+        "CaseD": 172.3055425812032,
+        "change_pct": -1.1106658290311682
+      },
+      "knee_energy_J": {
+        "CaseA": 76.4489427531085,
+        "CaseD": 74.06461971251689,
+        "change_pct": -3.1188437076125046
+      }
+    }
+  }
+}

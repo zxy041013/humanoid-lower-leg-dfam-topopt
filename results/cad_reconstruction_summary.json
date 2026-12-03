@@ -1,0 +1,222 @@
+{
+  "CaseA": {
+    "watertight": true,
+    "n_vertices": 86322,
+    "n_faces": 172680,
+    "volume_cm3": 820.1238511855637,
+    "mass_kg": 2.1897306826654552,
+    "com_m": [
+      0.0002618891997037197,
+      1.342601473911145e-06,
+      0.23177307086873816
+    ],
+    "com_mm": [
+      0.2618891997037197,
+      0.001342601473911145,
+      231.77307086873816
+    ],
+    "dist_com_from_knee_mm": 168.22692913126187,
+    "I_com_kg_m2": {
+      "Ixx": 0.03280358661744975,
+      "Iyy": 0.03329578315009113,
+      "Izz": 0.0020395030678218603,
+      "Ixz": 6.865950665167121e-05
+    },
+    "I_knee_kg_m2": {
+      "Ixx": 0.09477362117012572,
+      "Iyy": 0.09526596788358545,
+      "Izz": 0.0020396532565345325
+    },
+    "target_voxel_volume_cm3": 814.8060000000004,
+    "iso_level": 0.5006132125854492,
+    "machining_allowance_mm": 0.0,
+    "cavities_before_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "cavities_after_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "powder_ports_added": 0,
+    "stl_path": "cad/CaseA.stl"
+  },
+  "CaseB": {
+    "watertight": true,
+    "n_vertices": 67098,
+    "n_faces": 134268,
+    "volume_cm3": 527.4199725770667,
+    "mass_kg": 1.408211326780768,
+    "com_m": [
+      -0.007652199290974484,
+      4.004046506678455e-06,
+      0.24983461611682678
+    ],
+    "com_mm": [
+      -7.652199290974484,
+      0.004004046506678455,
+      249.8346161168268
+    ],
+    "dist_com_from_knee_mm": 150.16538388317323,
+    "I_com_kg_m2": {
+      "Ixx": 0.023122749460831774,
+      "Iyy": 0.023502418036513366,
+      "Izz": 0.0012420861416037876,
+      "Ixz": -0.0004311633544508436
+    },
+    "I_knee_kg_m2": {
+      "Ixx": 0.054877411490396655,
+      "Iyy": 0.055339539482800994,
+      "Izz": 0.0013245456034805122
+    },
+    "target_voxel_volume_cm3": 540.1620000000003,
+    "iso_level": 0.47063350677490234,
+    "machining_allowance_mm": 0.0,
+    "cavities_before_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "cavities_after_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "powder_ports_added": 0,
+    "stl_path": "cad/CaseB.stl"
+  },
+  "CaseC": {
+    "watertight": true,
+    "n_vertices": 94374,
+    "n_faces": 188836,
+    "volume_cm3": 527.5505871904737,
+    "mass_kg": 1.408560067798565,
+    "com_m": [
+      -0.0021116718109195566,
+      2.8511219830070262e-08,
+      0.2411930824888633
+    ],
+    "com_mm": [
+      -2.1116718109195567,
+      2.8511219830070263e-05,
+      241.1930824888633
+    ],
+    "dist_com_from_knee_mm": 158.80691751113673,
+    "I_com_kg_m2": {
+      "Ixx": 0.02481585077395586,
+      "Iyy": 0.025194402921413454,
+      "Izz": 0.0014657739611197355,
+      "Ixz": 0.00012676275002330035
+    },
+    "I_knee_kg_m2": {
+      "Ixx": 0.06033922444609956,
+      "Iyy": 0.06072405758522127,
+      "Izz": 0.0014720549527861353
+    },
+    "target_voxel_volume_cm3": 540.1620000000003,
+    "iso_level": 0.4459543228149414,
+    "machining_allowance_mm": 0.0,
+    "cavities_before_drain": {
+      "n_trapped_cavities": 4,
+      "trapped_void_voxels": 150,
+      "all_voids_open_to_exterior": false
+    },
+    "cavities_after_drain": {
+      "n_trapped_cavities": 4,
+      "trapped_void_voxels": 150,
+      "all_voids_open_to_exterior": false
+    },
+    "powder_ports_added": 0,
+    "stl_path": "cad/CaseC.stl"
+  },
+  "CaseD": {
+    "watertight": true,
+    "n_vertices": 83554,
+    "n_faces": 167164,
+    "volume_cm3": 536.1926262807834,
+    "mass_kg": 1.4316343121696917,
+    "com_m": [
+      -0.0026390197098819005,
+      2.312458339888412e-06,
+      0.22838610079730762
+    ],
+    "com_mm": [
+      -2.6390197098819006,
+      0.002312458339888412,
+      228.38610079730762
+    ],
+    "dist_com_from_knee_mm": 171.6138992026924,
+    "I_com_kg_m2": {
+      "Ixx": 0.024651243103141315,
+      "Iyy": 0.024989833108100858,
+      "Izz": 0.0013120090798178486,
+      "Ixz": 3.7727390120856274e-05
+    },
+    "I_knee_kg_m2": {
+      "Ixx": 0.0668147782498417,
+      "Iyy": 0.06716333875698188,
+      "Izz": 0.001321979597309717
+    },
+    "target_voxel_volume_cm3": 540.1620000000003,
+    "iso_level": 0.44427967071533203,
+    "machining_allowance_mm": 0.0,
+    "cavities_before_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "cavities_after_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "powder_ports_added": 0,
+    "stl_path": "cad/CaseD.stl"
+  },
+  "CaseD_as_printed": {
+    "watertight": true,
+    "n_vertices": 83468,
+    "n_faces": 166992,
+    "volume_cm3": 542.3546804042629,
+    "mass_kg": 1.448086996679382,
+    "com_m": [
+      -0.0026713661708674024,
+      2.015081048951636e-06,
+      0.2285940418899037
+    ],
+    "com_mm": [
+      -2.6713661708674024,
+      0.002015081048951636,
+      228.5940418899037
+    ],
+    "dist_com_from_knee_mm": 171.40595811009632,
+    "I_com_kg_m2": {
+      "Ixx": 0.02507171349001749,
+      "Iyy": 0.025407871918065886,
+      "Izz": 0.0013248362714860626,
+      "Ixz": 3.769955096322367e-05
+    },
+    "I_knee_kg_m2": {
+      "Ixx": 0.06761651304328,
+      "Iyy": 0.06796300529984672,
+      "Izz": 0.0013351701117644596
+    },
+    "target_voxel_volume_cm3": 540.1620000000003,
+    "iso_level": 0.4432058334350586,
+    "machining_allowance_mm": 0.75,
+    "cavities_before_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "cavities_after_drain": {
+      "n_trapped_cavities": 0,
+      "trapped_void_voxels": 0,
+      "all_voids_open_to_exterior": true
+    },
+    "powder_ports_added": 0,
+    "stl_path": "cad/CaseD_as_printed.stl"
+  }
+}
