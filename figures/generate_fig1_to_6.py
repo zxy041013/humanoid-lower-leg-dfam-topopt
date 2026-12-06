@@ -9,11 +9,11 @@ Generate Publication-Quality Figures 1 to 6 (600 dpi PDF + PNG) for Proc. IMechE
 """
 
 from __future__ import annotations
-
 import sys as _sys
 from pathlib import Path as _Path
-if str(_Path(__file__).resolve().parents[1]) not in _sys.path:
-    _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+_REPO_ROOT = _Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in _sys.path:
+    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 import math
 from pathlib import Path
@@ -351,50 +351,72 @@ def make_fig04_convergence():
     with open("results/topopt/CaseD_multiLC_AM45_summary.json") as f:
         d_sum = json.load(f)
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(7.5, 2.9), constrained_layout=True)
 
-    # (a) CalculiX C3D10 4-mesh convergence
+    # (a) CalculiX C3D10 4-mesh global convergence (LC3 Landing Impact)
     ax = axes[0]
     mc = fea["mesh_convergence_caseD"]
     ne_k = [r["n_elems"] / 1e3 for r in mc]
     disp = [r["max_disp_mm"] for r in mc]
-    vm_max = [r["vm_max_MPa"] for r in mc]
     comp = [r["compliance_J"] * 1e3 for r in mc]  # mJ
 
-    l1 = ax.plot(ne_k, disp, "o-", color="#1F77B4", lw=1.6, ms=5, label=r"Max disp. $u_{\max}$ (mm)")
-    ax.set_xlabel(r"Number of C3D10 elements ($\times 10^3$)")
+    l1 = ax.plot(ne_k, disp, "o-", color="#1F77B4", lw=1.5, ms=4.5, label=r"Max disp. $u_{\max}$ (mm)")
+    ax.set_xlabel(r"C3D10 elements ($\times 10^3$)")
     ax.set_ylabel("Max displacement (mm)", color="#1F77B4")
-    ax.set_ylim(0.221, 0.233)
+    u_lo, u_hi = min(disp), max(disp)
+    u_pad = max(u_hi - u_lo, 0.002)
+    ax.set_ylim(u_lo - 1.5 * u_pad, u_hi + 2.2 * u_pad)
     ax.tick_params(axis="y", labelcolor="#1F77B4")
     ax.grid(True)
 
     ax2 = ax.twinx()
-    l2 = ax2.plot(ne_k, vm_max, "s--", color="#C0392B", lw=1.5, ms=5, label=r"Peak stress $\sigma_{\mathrm{vM},\max}$ (MPa)")
-    l3 = ax2.plot(ne_k, comp, "^:", color="#2CA02C", lw=1.5, ms=5, label=r"Compliance $C_3$ (mJ)")
-    ax2.set_ylabel("Stress (MPa) / Compliance (mJ)", color="#333333")
-    ax2.set_ylim(42, 132)
+    l3 = ax2.plot(ne_k, comp, "^:", color="#2CA02C", lw=1.4, ms=4.5, label=r"Compliance $C_3$ (mJ)")
+    ax2.set_ylabel("Compliance $C_3$ (mJ)", color="#2CA02C")
+    c_lo, c_hi = min(comp), max(comp)
+    c_pad = max(c_hi - c_lo, 0.5)
+    ax2.set_ylim(c_lo - 2.0 * c_pad, c_hi + 2.5 * c_pad)
+    ax2.tick_params(axis="y", labelcolor="#2CA02C")
 
-    # Highlight M3 selected baseline mesh
     ax.axvline(ne_k[2], color="gray", lw=0.8, ls="-.")
     err_c = mc[2]["rel_err_C_pct"]
     err_d = mc[2]["rel_err_disp_pct"]
-    err_s = mc[2]["rel_err_vm_pct"]
-    ax.text(ne_k[2] + 5.0, 0.2215,
-            f"Selected M3 (86.6k)\n$\\Delta u = {err_d:.2f}\\%$, $\\Delta \\sigma = {err_s:.2f}\\%$\n$\\Delta C = {err_c:.2f}\\%$ vs. M4",
-            fontsize=6.8, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#bbb", alpha=0.95))
+    ax.text(0.46, 0.08,
+            f"M3 ({ne_k[2]:.1f}k)\n$\\Delta u = {err_d:.2f}\\%$\n$\\Delta C = {err_c:.2f}\\%$",
+            transform=ax.transAxes, fontsize=6.3,
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#bbb", alpha=0.95))
+    lines = l1 + l3
+    ax.legend(lines, [l.get_label() for l in lines], loc="upper right", fontsize=6.0, frameon=True)
+    ax.set_title("(a) Global FEA Convergence (LC3)", fontsize=7.9, fontweight="bold")
 
-    lines = l1 + l2 + l3
-    ax.legend(lines, [l.get_label() for l in lines], loc="upper right", fontsize=6.8, frameon=True)
-    ax.set_title("(a) CalculiX C3D10 Mesh Independence (LC3)", fontweight="bold")
+    # (b) Governing-Load-Case LC5 Hotspot Local Refinement Convergence (with quality check!)
+    ax_h = axes[1]
+    hc5 = fea["lc5_hotspot_convergence_caseD"]["meshes"]
+    ne5 = [r["n_elems"] / 1e3 for r in hc5]
+    vm5 = [r["vm_max_MPa"] for r in hc5]
+    reg5 = [r["regional_mean_6mm_MPa"] for r in hc5]
+    q5_min = min(r["min_q_at_peak"] for r in hc5)
+    sf5_min = min(r["safety_factor_Z"] for r in hc5)
+    ax_h.plot(ne5, vm5, "s-", color="#C0392B", lw=1.5, ms=4.5, label=r"Peak $\sigma_{\mathrm{vM},\max}$ (MPa)")
+    ax_h.plot(ne5, reg5, "o--", color="#1F77B4", lw=1.4, ms=4.5, label=r"6 mm region mean (MPa)")
+    ax_h.set_xlabel(r"C3D10 elements ($\times 10^3$)")
+    ax_h.set_ylabel("Von Mises stress (MPa)")
+    ax_h.set_ylim(0.0, max(vm5) * 1.48)
+    ax_h.grid(True)
+    ax_h.text(0.05, 0.36,
+              f"Hotspot $h$: 5.0$\\rightarrow$1.1 mm\n$\\min q_{{\\mathrm{{peak}}}}={q5_min:.2f}$ (clean)\nPeak: {min(vm5):.1f}–{max(vm5):.1f} MPa\nMin SF: {sf5_min:.2f}",
+              transform=ax_h.transAxes, fontsize=6.0,
+              bbox=dict(boxstyle="round,pad=0.20", fc="#FDFEFE", ec="#C0392B", alpha=0.95))
+    ax_h.legend(loc="upper right", fontsize=5.9, frameon=True)
+    ax_h.set_title("(b) LC5 Hotspot Refinement", fontsize=7.9, fontweight="bold")
 
-    # (b) Topology Optimization Convergence History (Case C vs Case D)
-    ax = axes[1]
+    # (c) Topology Optimization Convergence History (Case C vs Case D)
+    ax = axes[2]
     hc = c_sum["history"]
     hd = d_sum["history"]
-    l_c = ax.semilogy(hc["iter"], hc["obj_F"], color="#1F77B4", lw=1.6, label=r"Case C $F(\rho)$ (no AM)")
-    l_d = ax.semilogy(hd["iter"], hd["obj_F"], color="#C0392B", lw=1.7, label=r"Case D $F(\rho)$ ($45^\circ$ AM)")
+    l_c = ax.semilogy(hc["iter"], hc["obj_F"], color="#1F77B4", lw=1.5, label=r"Case C $F(\rho)$ (no AM)")
+    l_d = ax.semilogy(hd["iter"], hd["obj_F"], color="#C0392B", lw=1.6, label=r"Case D $F(\rho)$ ($45^\circ$ AM)")
     ax.set_xlabel("MMA iteration")
-    ax.set_ylabel(r"Compromise objective $F$ (log scale)")
+    ax.set_ylabel(r"Compromise obj. $F$ (log)")
     ax.set_ylim(1e-2, 2e2)
     ax.grid(True, which="both", alpha=0.28)
 
@@ -411,8 +433,8 @@ def make_fig04_convergence():
         ax.text(b_it + 0.8, 1.3e2, rf"$\beta={b_val}$", fontsize=6.5, color="#555555", va="top")
 
     lns = l_c + l_d + l_fv + l_mn
-    ax.legend(lns, [l.get_label() for l in lns], loc="upper right", bbox_to_anchor=(0.99, 0.85), fontsize=6.7, frameon=True)
-    ax.set_title("(b) Topology Optimization Convergence History", fontweight="bold")
+    ax.legend(lns, [l.get_label() for l in lns], loc="upper right", bbox_to_anchor=(0.99, 0.85), fontsize=5.8, frameon=True)
+    ax.set_title("(c) TopOpt Convergence History", fontsize=7.9, fontweight="bold")
 
     save_fig(fig, "fig04_numerical_convergence")
 
@@ -488,14 +510,14 @@ def make_fig06_pareto():
         ax.annotate(f"{fv_v}%", (m, f5), textcoords="offset points", xytext=xy_off, ha="center", fontsize=7.2, fontweight="bold" if idx_pt == 1 else "normal")
     ax.set_xlabel("Structural mass (kg)")
     ax.set_ylabel(r"Multi-load-case objective $F_5$", color="#1F77B4")
-    ax.set_ylim(0.004, 0.032)
+    ax.set_ylim(0.0, max(F5s) * 1.28)
     ax.tick_params(axis="y", labelcolor="#1F77B4")
     ax.grid(True)
 
     ax2 = ax.twinx()
     l2 = ax2.plot(masses, sups, "s--", color="#E67E22", lw=1.4, ms=5, label=r"Support envelope ($\mathrm{cm}^3$)")
     ax2.set_ylabel(r"Support volume ($\mathrm{cm}^3$)", color="#E67E22")
-    ax2.set_ylim(100, 355)
+    ax2.set_ylim(0.0, max(sups) * 1.38)
     ax2.tick_params(axis="y", labelcolor="#E67E22")
     ax.set_title("(a) Volume Fraction Pareto Front ($\\theta=45^\\circ$)", fontweight="bold")
     handles = [l1[0], l2[0], sc_d]
@@ -532,16 +554,16 @@ def make_fig06_pareto():
     ax.set_xticks(x)
     ax.set_xticklabels(ang_labels, fontsize=7.6)
     ax.set_ylabel(r"LPBF $45^\circ$ support volume ($\mathrm{cm}^3$)", color="#1B4F72")
-    ax.set_ylim(0, 1140)
+    ax.set_ylim(0, max(ang_sup) * 1.35)
     ax.tick_params(axis="y", labelcolor="#1B4F72")
     ax.grid(True, axis="y")
 
     ax2 = ax.twinx()
     l_p = ax2.plot(x + w / 2, penalty_pct, "D-", color="#C0392B", lw=1.6, ms=5.5, label=r"Voxel $F_5$ shift vs. C (%)")
     ax2.set_ylabel(r"Voxel $F_5$ shift vs. Case C (%)", color="#C0392B")
-    ax2.set_ylim(-8, 102)
+    ax2.set_ylim(min(min(penalty_pct) - 10, -15), max(penalty_pct) * 1.28)
     ax2.tick_params(axis="y", labelcolor="#C0392B")
-    offsets = [(8, 7), (0, 8), (12, 6), (-2, 8)]
+    offsets = [(16, 4), (0, 8), (12, 6), (-2, 8)]
     for xi, pv_val, off in zip(x + w / 2, penalty_pct, offsets):
         ax2.annotate(f"{pv_val:+.1f}%", (xi, pv_val), textcoords="offset points", xytext=off, ha="center", fontsize=6.8, fontweight="bold", color="#C0392B")
     ax.set_title("(b) Overhang Filter Stencil Sensitivity ($f_v=28\\%$)", fontweight="bold")

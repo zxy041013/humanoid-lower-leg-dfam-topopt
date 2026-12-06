@@ -20,11 +20,11 @@ Evaluates:
 """
 
 from __future__ import annotations
-
 import sys as _sys
 from pathlib import Path as _Path
-if str(_Path(__file__).resolve().parents[1]) not in _sys.path:
-    _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+_REPO_ROOT = _Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in _sys.path:
+    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 import math
 import subprocess
@@ -203,26 +203,83 @@ def evaluate_overhang_and_supports(
     }
 
 
-def evaluate_thermal_proxies_and_wall_thickness(mesh: trimesh.Trimesh, voxel_pitch_mm: float = 1.5) -> dict:
+def exact_stl_slice_areas_cm2(mesh: trimesh.Trimesh, z_levels: np.ndarray) -> np.ndarray:
+    """
+    Compute exact solid cross-sectional areas A(z) in cm^2 for a watertight STL mesh
+    at arbitrary horizontal build heights z_levels (mm) via analytical triangle-plane
+    intersections and Green's theorem (signed shoelace formula oriented by outward face
+    normals). Automatically subtracts internal holes/cavities with zero voxel inflation.
+    """
+    tris = mesh.triangles  # (F, 3, 3) in mm
+    v0, v1, v2 = tris[:, 0], tris[:, 1], tris[:, 2]
+    normals = np.cross(v1 - v0, v2 - v0)
+    z_tris = tris[:, :, 2]
+    zmin = z_tris.min(axis=1)
+    zmax = z_tris.max(axis=1)
+    nx, ny = normals[:, 0], normals[:, 1]
+
+    areas_mm2 = np.zeros(len(z_levels), dtype=np.float64)
+    for k, z0 in enumerate(z_levels):
+        cand = (zmin < z0) & (zmax >= z0)
+        if not np.any(cand):
+            continue
+        t = tris[cand]
+        zt = z_tris[cand]
+        below = zt < z0
+        nb = below.sum(axis=1)
+        valid = (nb == 1) | (nb == 2)
+        if not np.any(valid):
+            continue
+        t = t[valid]
+        below = below[valid]
+        nb = nb[valid]
+        nxc = nx[cand][valid]
+        nyc = ny[cand][valid]
+
+        lone_mask = np.where(nb[:, None] == 1, below, ~below)
+        i_lone = np.argmax(lone_mask, axis=1)
+        i_a = (i_lone + 1) % 3
+        i_b = (i_lone + 2) % 3
+        idx = np.arange(len(t))
+
+        p_l = t[idx, i_lone]
+        p_a = t[idx, i_a]
+        p_b = t[idx, i_b]
+
+        ta = (z0 - p_l[:, 2]) / (p_a[:, 2] - p_l[:, 2])
+        tb = (z0 - p_l[:, 2]) / (p_b[:, 2] - p_l[:, 2])
+        qa = p_l[:, :2] + ta[:, None] * (p_a[:, :2] - p_l[:, :2])
+        qb = p_l[:, :2] + tb[:, None] * (p_b[:, :2] - p_l[:, :2])
+
+        dx = qb[:, 0] - qa[:, 0]
+        dy = qb[:, 1] - qa[:, 1]
+        dot = nxc * dy - nyc * dx
+        shoelace = qa[:, 0] * qb[:, 1] - qb[:, 0] * qa[:, 1]
+        areas_mm2[k] = 0.5 * np.sum(np.where(dot >= 0.0, shoelace, -shoelace))
+    return areas_mm2 * 1e-2  # mm^2 -> cm^2
+
+
+def evaluate_thermal_proxies_and_wall_thickness(mesh: trimesh.Trimesh, voxel_pitch_mm: float = 1.5, slice_dz_mm: float = 1.5) -> dict:
     """
     Section 5.2 Geometric LPBF Thermal-Distortion Proxy Indicators:
-      1. Layer-by-layer cross-sectional area A(z) and area jump ratio (max & 95th percentile |dA|/A_prev)
-         at 1.5 mm vertical slice intervals along +Z build direction.
+      1. Exact STL layer-by-layer cross-sectional area A(z) and area jump ratio (max & 95th percentile |dA|/A_prev)
+         at `slice_dz_mm` vertical slice intervals along +Z build direction (verified against exact CAD volume).
       2. 3D Local Wall Thickness (inscribed sphere diameter = 2 * Euclidean Distance Transform on medial axis
          mapped to surface) verifying min structural feature size >= 4 mm and absence of heavy thermal blobs.
       3. Internal powder-escape channel verification (zero trapped powder cavities).
     """
-    vg = mesh.voxelized(pitch=voxel_pitch_mm).fill()
-    occ = vg.matrix.astype(bool)
-    z0_vox = float(vg.transform[2, 3])
-    nz_vox = occ.shape[2]
-    zs = z0_vox + np.arange(nz_vox) * voxel_pitch_mm
+    bmin, bmax = mesh.bounds
+    zs = np.arange(bmin[2] + 0.5 * slice_dz_mm, bmax[2], slice_dz_mm)
+    areas_cm2 = exact_stl_slice_areas_cm2(mesh, zs)
 
-    # Exact slice cross-sectional area A(z) in cm^2 directly from filled 3D voxel occupancy
-    areas_cm2 = np.sum(occ, axis=(0, 1)).astype(np.float64) * (voxel_pitch_mm ** 2) * 1e-2
+    # Verify exact integral consistency with watertight STL CAD volume
+    _trapz = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+    slice_vol_cm3 = float(_trapz(areas_cm2, zs / 10.0))
+    cad_vol_cm3 = float(mesh.volume) * 1e-3
+    vol_err_pct = 100.0 * abs(slice_vol_cm3 - cad_vol_cm3) / max(cad_vol_cm3, 1e-9)
+    assert vol_err_pct < 1.5, f"Slice integral volume mismatch: {slice_vol_cm3:.2f} vs CAD {cad_vol_cm3:.2f} cm^3 ({vol_err_pct:.2f}%)"
 
     # Exclude bottom 8 mm and top 8 mm build start/end clevis tips
-    bmin, bmax = mesh.bounds
     valid_z = (zs >= bmin[2] + 8.0) & (zs <= bmax[2] - 8.0)
     a_v = areas_cm2[valid_z]
     z_v = zs[valid_z]
@@ -230,6 +287,8 @@ def evaluate_thermal_proxies_and_wall_thickness(mesh: trimesh.Trimesh, voxel_pit
     abs_jumps_cm2 = np.abs(np.diff(a_v))
 
     # 3D Voxelized local wall thickness via exact Euclidean Distance Transform
+    vg = mesh.voxelized(pitch=voxel_pitch_mm).fill()
+    occ = vg.matrix.astype(bool)
     edt_mm = distance_transform_edt(occ) * voxel_pitch_mm
     from scipy.ndimage import maximum_filter, binary_erosion
     surf_vox = occ & (~binary_erosion(occ))
@@ -245,6 +304,10 @@ def evaluate_thermal_proxies_and_wall_thickness(mesh: trimesh.Trimesh, voxel_pit
     return {
         "slice_z_mm": [float(z) for z in zs],
         "slice_area_cm2": [float(a) for a in areas_cm2],
+        "slice_dz_mm": float(slice_dz_mm),
+        "slice_integral_volume_cm3": slice_vol_cm3,
+        "cad_volume_cm3": cad_vol_cm3,
+        "slice_volume_err_pct": float(vol_err_pct),
         "jump_z_mm": [float(z) for z in z_v[1:]],
         "rel_area_jump_pct": [float(100.0 * j) for j in rel_jumps],
         "max_area_cm2": float(np.max(a_v)),
@@ -519,14 +582,15 @@ def run_full_dfam_suite():
             continue
         mesh = trimesh.load(str(stl_p), force="mesh")
         print(f"\n>>> Thermal Proxy & 3D Wall Thickness [{cname}]...")
-        tp = evaluate_thermal_proxies_and_wall_thickness(mesh, voxel_pitch_mm=1.8)
+        tp = evaluate_thermal_proxies_and_wall_thickness(mesh, voxel_pitch_mm=1.5, slice_dz_mm=1.5)
         summary["thermal_proxies"][cname] = tp
-        print(f"    Max area jump={tp['max_rel_area_jump_pct']:.1f}% (p95={tp['p95_rel_area_jump_pct']:.1f}%) | "
+        print(f"    Slice vol={tp['slice_integral_volume_cm3']:.2f} vs CAD={tp['cad_volume_cm3']:.2f} cm^3 (err={tp['slice_volume_err_pct']:.3f}%) | "
+              f"Max area jump={tp['max_rel_area_jump_pct']:.1f}% (p95={tp['p95_rel_area_jump_pct']:.1f}%) | "
               f"Wall thick mean={tp['wall_thickness_mean_mm']:.2f} mm (p10={tp['wall_thickness_p10_mm']:.2f}, max={tp['wall_thickness_max_mm']:.1f}) | "
               f"Trapped cavities={tp['trapped_powder_cavities']}")
 
     # 4. CalculiX 12-lumped-layer Inherent-Strain Distortion Simulation on Case C and Case D!
-    # Build clean ~35k-45k C3D10 inherent-strain meshes (zero shear locking, smooth warpage resolution, fast on 8 GB laptop)
+    # Build clean ~35k-45k C3D10 inherent-strain meshes fresh from current optimized fields
     from fea.run_calculix_fea import _build_clean_mc_stl_for_fea, mesh_stl_to_c3d10
     is_dir = out_dir / "inherent_strain"
     is_dir.mkdir(parents=True, exist_ok=True)
@@ -536,11 +600,10 @@ def run_full_dfam_suite():
     }
     for cname in ["CaseC", "CaseD"]:
         is_mesh_npz = is_dir / f"{cname}_is.c3d10.npz"
-        if not is_mesh_npz.exists():
-            is_stl = is_dir / f"{cname}_is.stl"
-            _build_clean_mc_stl_for_fea(npz_map[cname], is_stl, mc_pitch_mm=4.2, smooth_sigma_vox=0.75, ensure_open_cavities=(cname == "CaseD"))
-            m_info = mesh_stl_to_c3d10(is_stl, is_dir / f"{cname}_is.msh", lc_global=9.0, lc_bore=4.5)
-            print(f"  [IS Mesh {cname}] {m_info['n_elems']:,} C3D10 elems, {m_info['n_nodes']:,} nodes")
+        is_stl = is_dir / f"{cname}_is.stl"
+        _build_clean_mc_stl_for_fea(npz_map[cname], is_stl, mc_pitch_mm=4.2, smooth_sigma_vox=0.75, ensure_open_cavities=(cname == "CaseD"))
+        m_info = mesh_stl_to_c3d10(is_stl, is_dir / f"{cname}_is.msh", lc_global=9.0, lc_bore=4.5)
+        print(f"  [IS Mesh {cname}] {m_info['n_elems']:,} C3D10 elems, {m_info['n_nodes']:,} nodes")
         print(f"\n>>> CalculiX 12-Lumped-Layer Two-Step Inherent-Strain Distortion [{cname}]...")
         is_res = run_calculix_inherent_strain_distortion(cname, is_mesh_npz, is_dir, n_lumped_layers=12)
         summary["inherent_strain"][cname] = is_res

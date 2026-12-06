@@ -15,11 +15,11 @@ across Level Walking (1.25 m/s), Brisk Walking (1.65 m/s), Jump Landing Impact, 
 """
 
 from __future__ import annotations
-
 import sys as _sys
 from pathlib import Path as _Path
-if str(_Path(__file__).resolve().parents[1]) not in _sys.path:
-    _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+_REPO_ROOT = _Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in _sys.path:
+    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 from pathlib import Path
 import numpy as np
@@ -34,6 +34,13 @@ def run_closed_loop_comparison():
 
     res_A = run_mbd_suite(cad["CaseA"], case_label="closed_CaseA", save_prefix="results/closed_loop/mbd")
     res_D = run_mbd_suite(cad["CaseD"], case_label="closed_CaseD", save_prefix="results/closed_loop/mbd")
+    # Secondary comparison holding foot-force profiles matched to Case A's body weight:
+    res_D_matched = run_mbd_suite(
+        cad["CaseD"],
+        case_label="closed_CaseD_matchedGRF",
+        save_prefix="results/closed_loop/mbd",
+        grf_ref_mass=res_A["robot_total_mass_kg"],
+    )
 
     comparison = {
         "CaseA_CAD": {
@@ -49,6 +56,7 @@ def run_closed_loop_comparison():
             "Iyy_knee_total_kg_m2": res_D["shin_Iyy_knee_kg_m2"],
         },
         "regimes": {},
+        "regimes_matched_foot_force": {},
     }
 
     print("=" * 90)
@@ -76,6 +84,21 @@ def run_closed_loop_comparison():
             if "knee" in key:
                 print(f"  {key:28s}: {va:8.3f} -> {vd:8.3f} ({pct:+6.2f}%)")
         comparison["regimes"][reg] = reg_cmp
+
+    print("-" * 90)
+    print("Secondary Comparison (Matched Foot-Force Profiles, BW fixed to Case A):")
+    for reg in ["walk_normal", "walk_brisk"]:
+        m_a = res_A["regime_metrics"][reg]
+        m_dm = res_D_matched["regime_metrics"][reg]
+        reg_cmp = {}
+        print(f"Regime (matched GRF): {reg}")
+        for key in m_a:
+            va, vd = float(m_a[key]), float(m_dm[key])
+            pct = 100.0 * (vd - va) / max(abs(va), 1e-9)
+            reg_cmp[key] = {"CaseA": va, "CaseD": vd, "change_pct": pct}
+            if "knee" in key:
+                print(f"  {key:28s}: {va:8.3f} -> {vd:8.3f} ({pct:+6.2f}%)")
+        comparison["regimes_matched_foot_force"][reg] = reg_cmp
 
     out_path = Path("results/closed_loop/closed_loop_comparison.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)

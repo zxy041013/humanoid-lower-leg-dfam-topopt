@@ -8,6 +8,11 @@ Generate Publication-Quality Figures 7 to 11 (600 dpi PDF + PNG) for Proc. IMech
 """
 
 from __future__ import annotations
+import sys as _sys
+from pathlib import Path as _Path
+_REPO_ROOT = _Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in _sys.path:
+    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 from pathlib import Path
 import numpy as np
@@ -148,7 +153,7 @@ def make_fig08_multiphysics_fea():
 
     # Plot Goodman fatigue utilization ratio 100/n_f (% of infinite-life endurance boundary), p99.9 clipped for bulk contrast
     util_pct = sf["fatigue_util_pct"] if "fatigue_util_pct" in sf else (100.0 / np.clip(sf["fatigue_nf"], 0.5, 1e6))
-    util_cap = min(float(np.percentile(util_pct, 99.9)), 12.9)
+    util_cap = float(np.percentile(util_pct, 99.9))
     img_fat = _render_fea_field_img(
         coords, conn, np.clip(util_pct, 0.0, util_cap), cmap="turbo", clim=(0.0, util_cap),
         title="Goodman\nUsage (%, p99.9)",
@@ -310,8 +315,11 @@ def make_fig09_virtual_dfam():
     ax_o.bar(x + w / 2, d_int, w, bottom=d_ext, color="#1B4F72", label="Case D internal sup.")
     ax_o.set_xticks(x)
     ax_o.set_xticklabels(olabels, fontsize=8.0)
-    ax_o.set_ylim(0, 2120)
-    ax_o.annotate("-81.2%\ntotal", xy=(w / 2, d_ext[0] + d_int[0] + 25), xytext=(0.40, 1180),
+    ax_o.set_ylim(0, max(max(c_ext[i] + c_int[i] for i in range(4)), max(d_ext[i] + d_int[i] for i in range(4))) * 1.28)
+    c_tot0 = c_ext[0] + c_int[0]
+    d_tot0 = d_ext[0] + d_int[0]
+    tot_red_pct = 100.0 * (d_tot0 - c_tot0) / max(c_tot0, 1e-9)
+    ax_o.annotate(f"{tot_red_pct:.1f}%\ntotal", xy=(w / 2, d_tot0 + 25), xytext=(0.40, max(c_tot0, d_tot0) * 1.22),
                   fontsize=7.0, fontweight="bold", color="#1B4F72", ha="center",
                   arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.9))
     ax_o.set_ylabel(r"Support envelope volume ($\mathrm{cm}^3$)")
