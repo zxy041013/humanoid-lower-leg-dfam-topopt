@@ -15,11 +15,6 @@ Analyses implemented:
 """
 
 from __future__ import annotations
-import sys as _sys
-from pathlib import Path as _Path
-_REPO_ROOT = _Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in _sys.path:
-    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 import math
 import subprocess
@@ -852,27 +847,12 @@ def run_full_fea_suite():
         print(f"    f1..f6 (Hz) = {[round(x, 1) for x in bm['natural_frequencies_Hz']]} | "
               f"Buckling lambda_1 = {bm['first_buckling_factor_lambda1']:.2f}")
 
-    # 3. Transient Landing Impact DAF for Case A and Case D
+    # Save static, fatigue, modal, and buckling results before running modal-dynamic transient & mesh convergence
     summary["transient_impact"] = {}
-    for cname in ["CaseA", "CaseD"]:
-        if cname not in summary["mesh_info"]:
-            continue
-        f1 = summary["buckling_and_modal"][cname]["natural_frequencies_Hz"][0]
-        stat_lc3_vm = summary["static_and_fatigue"][cname]["load_cases"][2]["vm_max_structural_MPa"]
-        print(f"\n>>> CalculiX Transient Landing Impact (*DYNAMIC) [{cname}]...")
-        tr = run_transient_impact_daf(cname, summary["mesh_info"][cname]["npz_path"], mbd_traj, mbd_json, work_dir, f1, stat_lc3_vm)
-        summary["transient_impact"][cname] = tr
-        print(f"    Static LC3 vm={tr['static_lc3_vm_MPa']:.2f} MPa -> Transient peak={tr['peak_transient_vm_MPa']:.2f} MPa | "
-              f"DAF={tr['DAF']:.3f} | Dyn SF={tr['dynamic_safety_factor_Z']:.2f} ({tr['dyn_time_s']:.1f}s)")
-
-    # 4. 4-Mesh Convergence Study on Case D (Fig. 4a)
-    if Path("results/topopt/CaseD_multiLC_AM45.npz").exists():
-        print("\n>>> CalculiX 4-Mesh C3D10 Convergence Verification [CaseD]...")
-        summary["mesh_convergence_caseD"] = run_mesh_convergence_4grids("results/topopt/CaseD_multiLC_AM45.npz", mbd_json, work_dir)
-
     with open(work_dir / "fea_multiphysics_summary.json", "w") as f:
         json.dump(summary, f, indent=2)
-    print("\nSaved complete CalculiX multi-physics FEA summary -> results/fea/fea_multiphysics_summary.json")
+    print("\nSaved static/modal/buckling FEA summary -> results/fea/fea_multiphysics_summary.json")
+    print("Run `python fea/fix_transient_and_conv.py` and `python fea/run_lc5_hotspot_conv.py` for *MODAL DYNAMIC & mesh convergence.")
 
 
 if __name__ == "__main__":

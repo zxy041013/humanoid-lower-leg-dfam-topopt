@@ -8,37 +8,39 @@ plus rigorous unit verification tests:
 """
 
 from __future__ import annotations
-
-import sys as _sys
-from pathlib import Path as _Path
-if str(_Path(__file__).resolve().parents[1]) not in _sys.path:
-    _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
 import ctypes
 import platform
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
-_EXT = {"Darwin": ".dylib", "Windows": ".dll"}.get(platform.system(), ".so")
+
+_EXT = ".dylib" if platform.system() == "Darwin" else ".so"
 LIB_PATH = Path(__file__).parent / f"libmg_elasticity{_EXT}"
-SRC_PATH = Path(__file__).parent / "mg_elasticity.c"
 
 
 def _ensure_compiled() -> Path:
-    if LIB_PATH.exists():
+    src = Path(__file__).parent / "mg_elasticity.c"
+    if LIB_PATH.exists() and LIB_PATH.stat().st_mtime >= src.stat().st_mtime:
         return LIB_PATH
-    cc = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
+    cc = shutil.which("clang") or shutil.which("gcc") or shutil.which("cc")
     if cc is None:
-        raise RuntimeError(
-            f"Shared library {LIB_PATH.name} not found and no C99 compiler (cc/clang/gcc) found in PATH."
-        )
-    cmd = [cc, "-O3", "-shared", "-fPIC", "-pthread", str(SRC_PATH), "-o", str(LIB_PATH), "-lm"]
-    print(f"[mg_solver] Compiling C99 kernel: {' '.join(cmd)}")
+        raise RuntimeError("No C99 compiler (clang/gcc/cc) found on PATH to build mg_elasticity.c")
+    flags = ["-O3", "-std=c99", "-fPIC", "-pthread"]
+    if platform.system() == "Darwin":
+        flags += ["-dynamiclib"]
+    else:
+        flags += ["-shared", "-lm"]
+    cmd = [cc, *flags, str(src), "-o", str(LIB_PATH)]
     subprocess.run(cmd, check=True)
     return LIB_PATH
 

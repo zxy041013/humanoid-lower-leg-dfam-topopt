@@ -9,11 +9,6 @@ Generate Publication-Quality Figures 1 to 6 (600 dpi PDF + PNG) for Proc. IMechE
 """
 
 from __future__ import annotations
-import sys as _sys
-from pathlib import Path as _Path
-_REPO_ROOT = _Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in _sys.path:
-    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 import math
 from pathlib import Path
@@ -334,9 +329,10 @@ def make_fig03_mbd_validation():
     ax.bar(x + 1.5 * w, m_yaw, w, color="#8E44AD", label=r"$|M_{z,\mathrm{yaw}}|$ ($\times 10^2$ N$\cdot$m)")
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=7.8)
+    ax.set_ylim(0, max(max(f_ank_norm), max(f_act_tot)) * 1.28)
     ax.set_ylabel("Normalized load magnitude")
     ax.set_title("(d) Five-Regime Peak Load Spectrum", fontweight="bold")
-    ax.legend(loc="upper right", fontsize=6.7, frameon=True)
+    ax.legend(loc="upper left", fontsize=6.4, ncol=2, frameon=True)
     ax.grid(True, axis="y")
 
     save_fig(fig, "fig03_mbd_loads_validation")

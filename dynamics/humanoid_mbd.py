@@ -18,11 +18,6 @@ extracted in the shin local CAD coordinate frame:
 """
 
 from __future__ import annotations
-import sys as _sys
-from pathlib import Path as _Path
-_REPO_ROOT = _Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in _sys.path:
-    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 import math
 from pathlib import Path
@@ -382,55 +377,98 @@ def simulate_walking_regime(
         return np.array([fx_bw * BW, fy_bw * BW, fz_bw * BW]), cop_x_world
 
     w_stride = 2.0 * math.pi / T
+    w2 = 2.0 * w_stride
+    ax_amp = 1.1 * amp_scale
+    z_amp = 0.022 * amp_scale
+    v_fwd = 1.25 * speed_scale
+
+    def eval_walk_kinematics(t: float, i_r: int, i_l: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Exact C2-consistent walking state (qpos, qvel, qacc) with dq/dt = qvel and d2q/dt2 = qacc."""
+        phi_x = w2 * t - 2.3
+        x_pel = v_fwd * t - (ax_amp / (w2 ** 2)) * math.sin(phi_x)
+        dx_pel = v_fwd - (ax_amp / w2) * math.cos(phi_x)
+        ddx_pel = ax_amp * math.sin(phi_x)
+
+        phi_z = w2 * t - 1.75
+        z_pel = 0.855 + z_amp * math.sin(phi_z)
+        dz_pel = z_amp * w2 * math.cos(phi_z)
+        ddz_pel = -z_amp * (w2 ** 2) * math.sin(phi_z)
+
+        s1 = math.sin(w_stride * t)
+        c1 = math.cos(w_stride * t)
+        hr = 0.025 * s1
+        d_hr = 0.025 * w_stride * c1
+        dd_hr = -0.025 * (w_stride ** 2) * s1
+        hy = -0.035 * c1
+        d_hy = 0.035 * w_stride * s1
+        dd_hy = 0.035 * (w_stride ** 2) * c1
+
+        qp = np.zeros(model.nq)
+        qv = np.zeros(model.nv)
+        qa = np.zeros(model.nv)
+
+        qp[0:3] = [x_pel, 0.0, z_pel]
+        qp[3:7] = [1.0, 0.0, 0.0, 0.0]
+        qp[7] = traj["hip_p"][0][i_r]
+        qp[8] = hr
+        qp[9] = hy
+        qp[10] = traj["knee_p"][0][i_r]
+        qp[11] = traj["ank_p"][0][i_r]
+        qp[12] = -hr
+        qp[13] = traj["hip_p"][0][i_l]
+        qp[14] = -hr
+        qp[15] = -hy
+        qp[16] = traj["knee_p"][0][i_l]
+        qp[17] = traj["ank_p"][0][i_l]
+        qp[18] = hr
+
+        qv[0:3] = [dx_pel, 0.0, dz_pel]
+        qv[6] = traj["hip_p"][1][i_r]
+        qv[7] = d_hr
+        qv[8] = d_hy
+        qv[9] = traj["knee_p"][1][i_r]
+        qv[10] = traj["ank_p"][1][i_r]
+        qv[11] = -d_hr
+        qv[12] = traj["hip_p"][1][i_l]
+        qv[13] = -d_hr
+        qv[14] = -d_hy
+        qv[15] = traj["knee_p"][1][i_l]
+        qv[16] = traj["ank_p"][1][i_l]
+        qv[17] = d_hr
+
+        qa[0:3] = [ddx_pel, 0.0, ddz_pel]
+        qa[6] = traj["hip_p"][2][i_r]
+        qa[7] = dd_hr
+        qa[8] = dd_hy
+        qa[9] = traj["knee_p"][2][i_r]
+        qa[10] = traj["ank_p"][2][i_r]
+        qa[11] = -dd_hr
+        qa[12] = traj["hip_p"][2][i_l]
+        qa[13] = -dd_hr
+        qa[14] = -dd_hy
+        qa[15] = traj["knee_p"][2][i_l]
+        qa[16] = traj["ank_p"][2][i_l]
+        qa[17] = dd_hr
+        return qp, qv, qa
+
     saved_flags = int(model.opt.disableflags)
     model.opt.disableflags = saved_flags | int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
     max_eq_err = 0.0
+    qp_hist = np.zeros((n_samples, model.nq))
+    qv_hist = np.zeros((n_samples, model.nv))
+    qa_hist = np.zeros((n_samples, model.nv))
 
     try:
         for i, s in enumerate(phases):
             mujoco.mj_resetData(model, data)
             j_l = (i + (n_samples - 1) // 2) % (n_samples - 1)
 
-            v_fwd = 1.25 * speed_scale
-            z_amp = 0.022 * amp_scale
-            phi_z = 2.0 * w_stride * (s * T) - 1.75
-            z_pelvis = 0.855 + z_amp * math.sin(phi_z)
-            dz_pelvis = z_amp * (2.0 * w_stride) * math.cos(phi_z)
-            ddz_pelvis = -z_amp * ((2.0 * w_stride) ** 2) * math.sin(phi_z)
-            ddx_pelvis = 1.1 * amp_scale * math.sin(2.0 * w_stride * (s * T) - 2.3)
-
-            data.qpos[0:3] = [v_fwd * s * T, 0.0, z_pelvis]
-            data.qpos[3:7] = [1.0, 0.0, 0.0, 0.0]
-            data.qpos[7] = traj["hip_p"][0][i]
-            data.qpos[8] = 0.025 * math.sin(w_stride * s * T)
-            data.qpos[9] = -0.035 * math.cos(w_stride * s * T)
-            data.qpos[10] = traj["knee_p"][0][i]
-            data.qpos[11] = traj["ank_p"][0][i]
-            data.qpos[12] = -0.025 * math.sin(w_stride * s * T)
-
-            data.qpos[13] = traj["hip_p"][0][j_l]
-            data.qpos[14] = -0.025 * math.sin(w_stride * s * T)
-            data.qpos[15] = 0.035 * math.cos(w_stride * s * T)
-            data.qpos[16] = traj["knee_p"][0][j_l]
-            data.qpos[17] = traj["ank_p"][0][j_l]
-            data.qpos[18] = 0.025 * math.sin(w_stride * s * T)
-
-            data.qvel[0:3] = [v_fwd, 0.0, dz_pelvis]
-            data.qvel[6] = traj["hip_p"][1][i]
-            data.qvel[9] = traj["knee_p"][1][i]
-            data.qvel[10] = traj["ank_p"][1][i]
-            data.qvel[12] = traj["hip_p"][1][j_l]
-            data.qvel[15] = traj["knee_p"][1][j_l]
-            data.qvel[16] = traj["ank_p"][1][j_l]
-
-            qacc_des = np.zeros(model.nv)
-            qacc_des[0:3] = [ddx_pelvis, 0.0, ddz_pelvis]
-            qacc_des[6] = traj["hip_p"][2][i]
-            qacc_des[9] = traj["knee_p"][2][i]
-            qacc_des[10] = traj["ank_p"][2][i]
-            qacc_des[12] = traj["hip_p"][2][j_l]
-            qacc_des[15] = traj["knee_p"][2][j_l]
-            qacc_des[16] = traj["ank_p"][2][j_l]
+            qp, qv, qacc_des = eval_walk_kinematics(s * T, i, j_l)
+            qp_hist[i] = qp
+            qv_hist[i] = qv
+            qa_hist[i] = qacc_des
+            data.qpos[:] = qp
+            data.qvel[:] = qv
             data.qacc[:] = qacc_des
 
             mujoco.mj_kinematics(model, data)
@@ -479,6 +517,22 @@ def simulate_walking_regime(
     finally:
         model.opt.disableflags = saved_flags
     assert max_eq_err < 1e-6, f"RNEA equilibrium residual too large: {max_eq_err}"
+    # Verify numerical derivative consistency (dq/dt == qvel and d(qvel)/dt == qacc)
+    dt_walk = float(t_arr[1] - t_arr[0])
+    qv_fd = np.zeros_like(qv_hist[1:-1])
+    for k in range(1, n_samples - 1):
+        mujoco.mj_differentiatePos(model, qv_fd[k - 1], 2.0 * dt_walk, qp_hist[k - 1], qp_hist[k + 1])
+    qa_fd = (qv_hist[2:] - qv_hist[:-2]) / (2.0 * dt_walk)
+    # Analytical harmonic DOFs (pelvis + roll/yaw) are C^inf -> tight O(dt^2) bound
+    harm_dofs = [0, 1, 2, 7, 8, 11, 13, 14, 17]
+    max_v_harm = float(np.max(np.abs(qv_fd[:, harm_dofs] - qv_hist[1:-1, harm_dofs]))) / (float(np.max(np.abs(qv_hist[:, harm_dofs]))) + 1e-9)
+    max_a_harm = float(np.max(np.abs(qa_fd[:, harm_dofs] - qa_hist[1:-1, harm_dofs]))) / (float(np.max(np.abs(qa_hist[:, harm_dofs]))) + 1e-9)
+    # CubicSpline sagittal DOFs are C^2 (piecewise-linear ddq -> small O(dt) kink only at knots)
+    max_v_all = float(np.max(np.abs(qv_fd - qv_hist[1:-1]))) / (float(np.max(np.abs(qv_hist))) + 1e-9)
+    rms_a_all = float(np.sqrt(np.mean((qa_fd - qa_hist[1:-1]) ** 2))) / (float(np.sqrt(np.mean(qa_hist ** 2))) + 1e-9)
+    assert max_v_harm < 1e-3 and max_a_harm < 2e-3 and max_v_all < 5e-3 and rms_a_all < 2e-2, (
+        f"Walking kinematic derivative mismatch: v_h={max_v_harm:.3e}, a_h={max_a_harm:.3e}, v={max_v_all:.3e}, rms_a={rms_a_all:.3e}"
+    )
 
     knee_energy_J = float(np.trapezoid(np.abs(knee_power), t_arr))
     knee_rms_tau = float(np.sqrt(np.mean(knee_tau ** 2)))
@@ -811,32 +865,68 @@ def simulate_lateral_turning(model: mujoco.MjModel, data: mujoco.MjData, total_m
 
     saved_flags = int(model.opt.disableflags)
     model.opt.disableflags = saved_flags | int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
+    max_eq_err = 0.0
+    w_cut = math.pi / T
+    y_amp = 0.08
+    psi_amp = math.radians(15.0)
+    roll_amp = math.radians(10.0)
+    qp_hist = np.zeros((n_samples, model.nq))
+    qv_hist = np.zeros((n_samples, model.nv))
+    qa_hist = np.zeros((n_samples, model.nv))
+
     try:
         for i, t in enumerate(t_arr):
             mujoco.mj_resetData(model, data)
             u = t / T
-            pulse = math.sin(math.pi * u) ** 1.4
-            dpulse = 1.4 * (math.pi / T) * (math.sin(math.pi * u) ** 0.4) * math.cos(math.pi * u) if 0 < u < 1 else 0.0
+            # Smooth C^inf raised-cosine pulse p(t) = sin^2(pi*u) with exact analytical derivatives:
+            # p(0)=p'(0)=p(T)=p'(T)=0; at mid-cut u=0.5: p=1, dp=0, ddp=-2*w_cut^2 (-78.96 s^-2),
+            # giving lateral deceleration ddy = -6.32 m/s^2 and planted-foot torso yaw pivot (+15 deg).
+            p = 0.5 * (1.0 - math.cos(2.0 * w_cut * t))
+            dp = w_cut * math.sin(2.0 * w_cut * t)
+            ddp = 2.0 * (w_cut ** 2) * math.cos(2.0 * w_cut * t)
 
-            data.qpos[0:3] = [0.0, 0.04 * pulse, 0.81]
-            data.qpos[3:7] = [1.0, 0.0, 0.0, 0.0]
-            data.qpos[7] = math.radians(-18.0)
-            data.qpos[8] = math.radians(-10.0 * pulse)
-            data.qpos[9] = math.radians(15.0 * pulse)
-            data.qpos[10] = math.radians(28.0)
-            data.qpos[11] = math.radians(-10.0)  # foot flat
-            data.qpos[12] = math.radians(10.0 * pulse)
-            data.qpos[13] = math.radians(-30.0)
-            data.qpos[16] = math.radians(55.0)
+            psi = psi_amp * p
+            dpsi = psi_amp * dp
+            ddpsi = psi_amp * ddp
 
-            data.qvel[1] = 0.04 * dpulse
-            data.qvel[5] = math.radians(15.0) * dpulse
-            data.qacc[1] = -6.5 * pulse
-            data.qacc[5] = 22.0 * pulse
+            qp = np.zeros(model.nq)
+            qv = np.zeros(model.nv)
+            qa = np.zeros(model.nv)
+
+            qp[0:3] = [0.0, y_amp * p, 0.81]
+            qp[3:7] = [math.cos(0.5 * psi), 0.0, 0.0, math.sin(0.5 * psi)]
+            qp[7] = math.radians(-18.0)
+            qp[8] = -roll_amp * p
+            qp[9] = -psi  # stance foot stays planted on floor as torso pivots in yaw
+            qp[10] = math.radians(28.0)
+            qp[11] = math.radians(-10.0)  # foot flat
+            qp[12] = roll_amp * p
+            qp[13] = math.radians(-30.0)
+            qp[16] = math.radians(55.0)
+
+            qv[1] = y_amp * dp
+            qv[5] = dpsi
+            qv[7] = -roll_amp * dp
+            qv[8] = -dpsi
+            qv[11] = roll_amp * dp
+
+            qa[1] = y_amp * ddp
+            qa[5] = ddpsi
+            qa[7] = -roll_amp * ddp
+            qa[8] = -ddpsi
+            qa[11] = roll_amp * ddp
+
+            qp_hist[i] = qp
+            qv_hist[i] = qv
+            qa_hist[i] = qa
+            data.qpos[:] = qp
+            data.qvel[:] = qv
+            data.qacc[:] = qa
 
             mujoco.mj_kinematics(model, data)
             mujoco.mj_comPos(model, data)
 
+            pulse = math.sin(math.pi * u) ** 1.4
             grf = np.array([
                 -0.28 * BW * pulse,
                 +0.72 * BW * pulse,          # ~353 N lateral shear
@@ -857,6 +947,7 @@ def simulate_lateral_turning(model: mujoco.MjModel, data: mujoco.MjData, total_m
             true_qfrc = data.qfrc_inverse - qfrc_ext
             data.qfrc_applied[:] = true_qfrc
             mujoco.mj_forward(model, data)
+            max_eq_err = max(max_eq_err, float(np.max(np.abs(data.qacc - qa))))
             w = extract_shin_local_wrenches(model, data)
 
             grf_hist[i] = grf
@@ -871,6 +962,17 @@ def simulate_lateral_turning(model: mujoco.MjModel, data: mujoco.MjData, total_m
             M_ankle_tot_hist[i] = w["M_ankle_loc"]
     finally:
         model.opt.disableflags = saved_flags
+    assert max_eq_err < 1e-6, f"LC5 RNEA equilibrium residual too large: {max_eq_err}"
+    dt_turn = float(t_arr[1] - t_arr[0])
+    qv_fd = np.zeros_like(qv_hist[1:-1])
+    for k in range(1, n_samples - 1):
+        mujoco.mj_differentiatePos(model, qv_fd[k - 1], 2.0 * dt_turn, qp_hist[k - 1], qp_hist[k + 1])
+    qa_fd = (qv_hist[2:] - qv_hist[:-2]) / (2.0 * dt_turn)
+    max_v_rel = float(np.max(np.abs(qv_fd - qv_hist[1:-1]))) / (float(np.max(np.abs(qv_hist))) + 1e-9)
+    max_a_rel = float(np.max(np.abs(qa_fd - qa_hist[1:-1]))) / (float(np.max(np.abs(qa_hist))) + 1e-9)
+    assert max_v_rel < 5e-3 and max_a_rel < 5e-3, (
+        f"LC5 kinematic derivative mismatch: rel_v={max_v_rel:.3e}, rel_a={max_a_rel:.3e}"
+    )
 
     return {
         "t": t_arr,

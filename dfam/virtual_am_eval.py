@@ -20,11 +20,6 @@ Evaluates:
 """
 
 from __future__ import annotations
-import sys as _sys
-from pathlib import Path as _Path
-_REPO_ROOT = _Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in _sys.path:
-    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 import math
 import subprocess
@@ -601,8 +596,16 @@ def run_full_dfam_suite():
     for cname in ["CaseC", "CaseD"]:
         is_mesh_npz = is_dir / f"{cname}_is.c3d10.npz"
         is_stl = is_dir / f"{cname}_is.stl"
-        _build_clean_mc_stl_for_fea(npz_map[cname], is_stl, mc_pitch_mm=4.2, smooth_sigma_vox=0.75, ensure_open_cavities=(cname == "CaseD"))
-        m_info = mesh_stl_to_c3d10(is_stl, is_dir / f"{cname}_is.msh", lc_global=9.0, lc_bore=4.5)
+        m_info = None
+        for pitch in (4.2, 3.6, 3.1):
+            try:
+                _build_clean_mc_stl_for_fea(npz_map[cname], is_stl, mc_pitch_mm=pitch, smooth_sigma_vox=0.75, ensure_open_cavities=(cname == "CaseD"))
+                m_info = mesh_stl_to_c3d10(is_stl, is_dir / f"{cname}_is.msh", lc_global=9.0, lc_bore=4.5)
+                break
+            except Exception as exc:
+                print(f"  [IS Mesh {cname}] pitch={pitch} mm failed ({exc}); retrying finer surface...", flush=True)
+        if m_info is None:
+            raise RuntimeError(f"Failed to generate inherent-strain mesh for {cname}")
         print(f"  [IS Mesh {cname}] {m_info['n_elems']:,} C3D10 elems, {m_info['n_nodes']:,} nodes")
         print(f"\n>>> CalculiX 12-Lumped-Layer Two-Step Inherent-Strain Distortion [{cname}]...")
         is_res = run_calculix_inherent_strain_distortion(cname, is_mesh_npz, is_dir, n_lumped_layers=12)

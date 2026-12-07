@@ -8,11 +8,6 @@ Generate Publication-Quality Figures 7 to 11 (600 dpi PDF + PNG) for Proc. IMech
 """
 
 from __future__ import annotations
-import sys as _sys
-from pathlib import Path as _Path
-_REPO_ROOT = _Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in _sys.path:
-    _sys.path.insert(0, str(_REPO_ROOT))
 import json
 from pathlib import Path
 import numpy as np
@@ -213,7 +208,12 @@ def make_fig08_multiphysics_fea():
     save_fig(fig, "fig08_multiphysics_fea")
 
 
-def make_fig09_virtual_dfam():
+def make_fig09_virtual_dfam_complete():
+    """
+    Consolidated 6-panel (2x3) Virtual DfAM & Inherent-Strain figure (keeps manuscript at 10 figures):
+      (a) Case C cutaway overhang map        (b) Case D cutaway overhang map       (c) Case D 12-layer inherent-strain warpage
+      (d) Build orientation & support split  (e) Exact-plane slice area A(z)       (f) Local 3D wall-thickness distribution
+    """
     set_pub_style()
     with open("results/dfam/virtual_dfam_summary.json") as f:
         dfam = json.load(f)
@@ -223,7 +223,6 @@ def make_fig09_virtual_dfam():
         nz = tm.face_normals[:, 2]
         cen_z = tm.triangles_center[:, 2]
         zmin = float(tm.bounds[0, 2])
-        # Color categories: 0 = safe (>=45 deg or upward), 1 = moderate (30-45 deg), 2 = severe (<30 deg)
         theta = np.degrees(np.arccos(np.clip(-nz, 0.0, 1.0)))
         on_plate = (cen_z <= zmin + 1.2) & (nz < -0.5)
         cat = np.zeros(len(tm.faces), dtype=np.float64)
@@ -232,7 +231,6 @@ def make_fig09_virtual_dfam():
 
         pm = pv.read(stl_path)
         pm.cell_data["ov"] = cat
-        # Sagittal cutaway (Y >= 0) tilted slightly upward from below to expose internal flat roofs & ribs!
         pm_cut = pm.clip(normal=(0, 1, 0), origin=(0, 0, 0), invert=False)
         p = pv.Plotter(off_screen=True, window_size=(620, 1040))
         p.set_background("white")
@@ -251,94 +249,10 @@ def make_fig09_virtual_dfam():
     img_c = render_overhang_map("cad/CaseC.stl")
     img_d = render_overhang_map("cad/CaseD.stl")
 
-    fig = plt.figure(figsize=(7.4, 5.8), constrained_layout=True)
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.20, 1.0])
-
-    # Top-left & Top-right: Side-by-side sagittal cutaway 3D overhang violation maps
-    ax_c = fig.add_subplot(gs[0, 0])
-    ax_c.imshow(img_c); ax_c.axis("off")
-    vc = dfam["case_comparison"]["CaseC"]
-    ax_c.set_title(f"(a) Case C Cutaway (No DfAM): {vc['overhang_violation_pct_total']:.1f}% viol., {vc['support_envelope_total_cm3']:.0f} cm$^3$ sup.",
-                   fontsize=8.0, fontweight="bold")
-
-    ax_d = fig.add_subplot(gs[0, 1])
-    ax_d.imshow(img_d); ax_d.axis("off")
-    vd = dfam["case_comparison"]["CaseD"]
-    ax_d.set_title(f"(b) Case D Cutaway (45° DfAM): {vd['overhang_violation_pct_total']:.1f}% viol., {vd['support_envelope_total_cm3']:.0f} cm$^3$ sup.",
-                   fontsize=8.0, fontweight="bold")
-    import matplotlib.patches as mpatches
-    ax_d.legend(
-        handles=[
-            mpatches.Patch(color="#D5DDE5", label=r"Self-supporting ($\theta \geq 45^\circ$)"),
-            mpatches.Patch(color="#F39C12", label=r"Moderate ($30^\circ\text{–}45^\circ$)"),
-            mpatches.Patch(color="#C0392B", label=r"Severe ($\theta < 30^\circ$)"),
-        ],
-        loc="center left", bbox_to_anchor=(1.04, 0.50), fontsize=6.9, frameon=True,
-    )
-
-    # Bottom-left: Overhang angle distribution histogram (focus clearly on 0-60 deg + full range)
-    ax_h = fig.add_subplot(gs[1, 0])
-    bins = np.array(vc["overhang_hist_bins_deg"])
-    centers = 0.5 * (bins[:-1] + bins[1:])
-    ax_h.bar(centers - 1.0, vc["overhang_hist_area_cm2"], width=2.0, color="#7F8C8D", alpha=0.85, label="Case C (No DfAM)")
-    ax_h.bar(centers + 1.0, vd["overhang_hist_area_cm2"], width=2.0, color="#1F77B4", alpha=0.90, label="Case D (Proposed 45° AM)")
-    ax_h.axvline(45.0, color="#C0392B", lw=1.4, ls="--", label=r"Critical $\theta_{\min}=45^\circ$")
-    ax_h.axvspan(0, 45.0, color="#C0392B", alpha=0.07)
-    c_flat = vc["overhang_hist_area_cm2"][0]
-    d_flat = vd["overhang_hist_area_cm2"][0]
-    ax_h.annotate(f"Flat roof ($0^\\circ$–$5^\\circ$):\nC: {c_flat:.1f} cm$^2$\nD: {d_flat:.1f} cm$^2$",
-                  xy=(2.5, c_flat), xytext=(12, 130), fontsize=6.8, fontweight="bold", color="#922B21",
-                  bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#C0392B", alpha=0.9),
-                  arrowprops=dict(arrowstyle="->", color="#C0392B", lw=0.9))
-    ax_h.set_xlabel("Downward surface angle from build plate (deg)")
-    ax_h.set_ylabel(r"Downward surface area ($\mathrm{cm}^2$)")
-    ax_h.set_title("(c) Overhang Angle Distribution ($0^\circ$ Upright)", fontsize=8.4, fontweight="bold")
-    ax_h.legend(loc="upper left", fontsize=6.9, frameon=True)
-    ax_h.grid(True, axis="y")
-
-    # Bottom-right: Multi-orientation support volumes (stacked External + Internal!)
-    ax_o = fig.add_subplot(gs[1, 1])
-    orients = ["deg_0", "deg_30", "deg_45", "deg_90"]
-    olabels = [r"$0^\circ$ (+Z)", r"$30^\circ$", r"$45^\circ$", r"$90^\circ$"]
-    oc = dfam["orientation_study"]["CaseC"]
-    od = dfam["orientation_study"]["CaseD"]
-    x = np.arange(4)
-    w = 0.34
-    c_ext = [oc[o]["support_envelope_external_cm3"] for o in orients]
-    c_int = [oc[o]["support_envelope_internal_cm3"] for o in orients]
-    d_ext = [od[o]["support_envelope_external_cm3"] for o in orients]
-    d_int = [od[o]["support_envelope_internal_cm3"] for o in orients]
-
-    ax_o.bar(x - w / 2, c_ext, w, color="#95A5A6", label="Case C external sup.")
-    ax_o.bar(x - w / 2, c_int, w, bottom=c_ext, color="#C0392B", alpha=0.85, label="Case C internal sup.")
-    ax_o.bar(x + w / 2, d_ext, w, color="#5DADE2", label="Case D external sup.")
-    ax_o.bar(x + w / 2, d_int, w, bottom=d_ext, color="#1B4F72", label="Case D internal sup.")
-    ax_o.set_xticks(x)
-    ax_o.set_xticklabels(olabels, fontsize=8.0)
-    ax_o.set_ylim(0, max(max(c_ext[i] + c_int[i] for i in range(4)), max(d_ext[i] + d_int[i] for i in range(4))) * 1.28)
-    c_tot0 = c_ext[0] + c_int[0]
-    d_tot0 = d_ext[0] + d_int[0]
-    tot_red_pct = 100.0 * (d_tot0 - c_tot0) / max(c_tot0, 1e-9)
-    ax_o.annotate(f"{tot_red_pct:.1f}%\ntotal", xy=(w / 2, d_tot0 + 25), xytext=(0.40, max(c_tot0, d_tot0) * 1.22),
-                  fontsize=7.0, fontweight="bold", color="#1B4F72", ha="center",
-                  arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.9))
-    ax_o.set_ylabel(r"Support envelope volume ($\mathrm{cm}^3$)")
-    ax_o.set_title("(d) Build Orientation & Internal Support Split", fontsize=8.4, fontweight="bold")
-    ax_o.legend(loc="upper left", fontsize=6.6, ncol=2, frameon=True)
-    ax_o.grid(True, axis="y")
-
-    save_fig(fig, "fig09_virtual_dfam_supports")
-
-
-def make_fig10_thermal_inherent():
-    set_pub_style()
-    with open("results/dfam/virtual_dfam_summary.json") as f:
-        dfam = json.load(f)
     tpc = dfam["thermal_proxies"]["CaseC"]
     tpd = dfam["thermal_proxies"]["CaseD"]
     is_d = dfam["inherent_strain"]["CaseD"]
     isf = np.load("results/dfam/inherent_strain/CaseD_inherent_strain_field.npz")
-
     img_warp = _render_fea_field_img(
         isf["coords"], isf["conn"], isf["warp_xy_released"],
         cmap="inferno", clim=(0.0, float(np.max(isf["warp_xy_released"]))),
@@ -347,50 +261,106 @@ def make_fig10_thermal_inherent():
         window_size=(760, 1060),
     )
 
-    fig = plt.figure(figsize=(7.4, 3.8), constrained_layout=True)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.25, 1.0, 1.15])
+    fig = plt.figure(figsize=(7.5, 5.7), constrained_layout=True)
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.22, 1.0])
 
-    # (a) Layer-by-layer cross-sectional area profile A(z)
-    ax = fig.add_subplot(gs[0])
-    ax.plot(tpc["slice_z_mm"], tpc["slice_area_cm2"], color="#7F8C8D", lw=1.3, ls="--",
-            label=f"Case C (max jump {tpc['max_rel_area_jump_pct']:.0f}%)")
-    ax.plot(tpd["slice_z_mm"], tpd["slice_area_cm2"], color="#1F77B4", lw=1.6,
-            label=f"Case D (max jump {tpd['max_rel_area_jump_pct']:.0f}%)")
-    ax.set_xlabel("Build height $Z$ (mm)")
-    ax.set_ylabel(r"Slice area $A(z)$ ($\mathrm{cm}^2$)")
-    ax.set_title("(a) Layer Cross-Section Area Profile", fontsize=8.4, fontweight="bold")
-    ax.legend(loc="upper center", fontsize=6.9, frameon=True)
-    ax.grid(True)
+    # (a) Case C cutaway overhang map
+    ax_c = fig.add_subplot(gs[0, 0])
+    ax_c.imshow(img_c); ax_c.axis("off")
+    vc = dfam["case_comparison"]["CaseC"]
+    ax_c.set_title(f"(a) Case C (No DfAM)\n{vc['overhang_violation_pct_total']:.1f}% viol., {vc['support_envelope_total_cm3']:.0f} cm$^3$ sup.",
+                   fontsize=7.8, fontweight="bold")
 
-    # (b) Local Wall Thickness Distribution
-    ax = fig.add_subplot(gs[1])
-    bins = np.array(tpd["wall_thickness_hist_bins_mm"])
-    ctrs = 0.5 * (bins[:-1] + bins[1:])
-    ax.bar(ctrs - 0.4, [100 * v for v in tpc["wall_thickness_hist_frac"]], width=0.8, color="#95A5A6", alpha=0.8, label="Case C")
-    ax.bar(ctrs + 0.4, [100 * v for v in tpd["wall_thickness_hist_frac"]], width=0.8, color="#2E86C1", alpha=0.9, label="Case D")
-    ax.axvline(4.0, color="#C0392B", lw=1.3, ls="--", label=r"$d_{\min}=4$ mm")
-    ax.set_xlabel("Local wall thickness (mm)")
-    ax.set_ylabel("Surface area fraction (%)")
-    ax.set_title("(b) Wall-Thickness Distribution", fontsize=8.4, fontweight="bold")
-    ax.legend(loc="upper right", fontsize=7.0, frameon=True)
-    ax.grid(True, axis="y")
+    # (b) Case D cutaway overhang map
+    ax_d = fig.add_subplot(gs[0, 1])
+    ax_d.imshow(img_d); ax_d.axis("off")
+    vd = dfam["case_comparison"]["CaseD"]
+    ax_d.set_title(f"(b) Case D ($45^\\circ$ DfAM)\n{vd['overhang_violation_pct_total']:.1f}% viol., {vd['support_envelope_total_cm3']:.0f} cm$^3$ sup.",
+                   fontsize=7.8, fontweight="bold")
+    import matplotlib.patches as mpatches
+    ax_d.legend(
+        handles=[
+            mpatches.Patch(color="#D5DDE5", label=r"Safe ($\geq 45^\circ$)"),
+            mpatches.Patch(color="#F39C12", label=r"$30^\circ\text{–}45^\circ$"),
+            mpatches.Patch(color="#C0392B", label=r"$< 30^\circ$"),
+        ],
+        loc="lower center", bbox_to_anchor=(0.50, -0.05), ncol=3, fontsize=6.1, frameon=True,
+        handlelength=0.9, columnspacing=0.6,
+    )
 
-    # (c) CalculiX 12-lumped-layer inherent-strain distortion cloud (15x magnified)
-    ax = fig.add_subplot(gs[2])
-    ax.imshow(img_warp)
-    ax.axis("off")
+    # (c) Case D 12-layer inherent-strain distortion cloud (15x magnified)
+    ax_w = fig.add_subplot(gs[0, 2])
+    ax_w.imshow(img_warp); ax_w.axis("off")
     kb = is_d["knee_bore_distortion"]["max_radial_dev_from_nominal_mm"]
     ab = is_d["ankle_bore_distortion"]["max_radial_dev_from_nominal_mm"]
     acb = is_d["actuator_bore_distortion"]["max_radial_dev_from_nominal_mm"]
-    ax.set_title(f"(c) 12-Layer Inherent-Strain Warp\nMax XY={is_d['max_xy_warpage_released_mm']:.2f} mm (15$\\times$)", fontsize=8.3, fontweight="bold")
-    ax.text(0.45, -0.02, f"Max bore radial dev.: Knee {kb:.3f}, Act. {acb:.3f}, Ankle {ab:.3f} mm (<0.75 allow.)",
-            transform=ax.transAxes, ha="center", va="top", fontsize=6.3, fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#333", alpha=0.95))
+    ax_w.set_title(f"(c) 12-Layer Inherent-Strain\nMax XY={is_d['max_xy_warpage_released_mm']:.2f} mm (15$\\times$)",
+                   fontsize=7.8, fontweight="bold")
+    ax_w.text(0.46, -0.04, f"Bore dev: {ab:.2f}–{kb:.2f} mm (<0.75)",
+              transform=ax_w.transAxes, ha="center", va="top", fontsize=6.1, fontweight="bold",
+              bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#333", alpha=0.95))
 
-    save_fig(fig, "fig10_thermal_inherent_strain")
+    # (d) Build orientation & external/internal support split
+    ax_o = fig.add_subplot(gs[1, 0])
+    orients = ["deg_0", "deg_30", "deg_45", "deg_90"]
+    olabels = [r"$0^\circ$", r"$30^\circ$", r"$45^\circ$", r"$90^\circ$"]
+    oc = dfam["orientation_study"]["CaseC"]
+    od = dfam["orientation_study"]["CaseD"]
+    x = np.arange(4)
+    w = 0.36
+    c_ext = [oc[o]["support_envelope_external_cm3"] for o in orients]
+    c_int = [oc[o]["support_envelope_internal_cm3"] for o in orients]
+    d_ext = [od[o]["support_envelope_external_cm3"] for o in orients]
+    d_int = [od[o]["support_envelope_internal_cm3"] for o in orients]
+    ax_o.bar(x - w / 2, c_ext, w, color="#95A5A6", label="C ext.")
+    ax_o.bar(x - w / 2, c_int, w, bottom=c_ext, color="#C0392B", alpha=0.85, label="C int.")
+    ax_o.bar(x + w / 2, d_ext, w, color="#5DADE2", label="D ext.")
+    ax_o.bar(x + w / 2, d_int, w, bottom=d_ext, color="#1B4F72", label="D int.")
+    ax_o.set_xticks(x)
+    ax_o.set_xticklabels(olabels, fontsize=7.6)
+    max_sup = max(max(c_ext[i] + c_int[i] for i in range(4)), max(d_ext[i] + d_int[i] for i in range(4)))
+    ax_o.set_ylim(0, max_sup * 1.28)
+    c_tot0 = c_ext[0] + c_int[0]
+    d_tot0 = d_ext[0] + d_int[0]
+    tot_red_pct = 100.0 * (d_tot0 - c_tot0) / max(c_tot0, 1e-9)
+    ax_o.annotate(f"{tot_red_pct:.1f}%", xy=(w / 2, d_tot0 + 25), xytext=(0.45, max_sup * 0.62),
+                  fontsize=6.9, fontweight="bold", color="#1B4F72", ha="center",
+                  arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.9))
+    ax_o.set_xlabel("Build tilt angle")
+    ax_o.set_ylabel(r"Support volume ($\mathrm{cm}^3$)")
+    ax_o.set_title("(d) Orientation & Internal Split", fontsize=8.0, fontweight="bold")
+    ax_o.legend(loc="upper left", fontsize=6.0, ncol=2, frameon=True, handlelength=1.0, columnspacing=0.6)
+    ax_o.grid(True, axis="y")
+
+    # (e) Exact-plane layer cross-sectional area profile A(z)
+    ax_a = fig.add_subplot(gs[1, 1])
+    ax_a.plot(tpc["slice_z_mm"], tpc["slice_area_cm2"], color="#7F8C8D", lw=1.2, ls="--",
+              label=f"C (jump {tpc['max_rel_area_jump_pct']:.0f}%)")
+    ax_a.plot(tpd["slice_z_mm"], tpd["slice_area_cm2"], color="#1F77B4", lw=1.5,
+              label=f"D (jump {tpd['max_rel_area_jump_pct']:.0f}%)")
+    ax_a.set_xlabel("Build height $Z$ (mm)")
+    ax_a.set_ylabel(r"Slice area $A(z)$ ($\mathrm{cm}^2$)")
+    ax_a.set_title("(e) Exact Slice Area Profile", fontsize=8.0, fontweight="bold")
+    ax_a.legend(loc="upper center", fontsize=6.3, frameon=True)
+    ax_a.grid(True)
+
+    # (f) Local 3D wall-thickness distribution
+    ax_t = fig.add_subplot(gs[1, 2])
+    bins = np.array(tpd["wall_thickness_hist_bins_mm"])
+    ctrs = 0.5 * (bins[:-1] + bins[1:])
+    ax_t.bar(ctrs - 0.4, [100 * v for v in tpc["wall_thickness_hist_frac"]], width=0.8, color="#95A5A6", alpha=0.8, label="Case C")
+    ax_t.bar(ctrs + 0.4, [100 * v for v in tpd["wall_thickness_hist_frac"]], width=0.8, color="#2E86C1", alpha=0.9, label="Case D")
+    ax_t.axvline(4.0, color="#C0392B", lw=1.2, ls="--", label=r"$d_{\min}=4$ mm")
+    ax_t.set_xlabel("Wall thickness (mm)")
+    ax_t.set_ylabel("Surface fraction (%)")
+    ax_t.set_title("(f) Wall-Thickness Profile", fontsize=8.0, fontweight="bold")
+    ax_t.legend(loc="upper right", fontsize=6.3, frameon=True)
+    ax_t.grid(True, axis="y")
+
+    save_fig(fig, "fig09_virtual_dfam_complete")
 
 
-def make_fig11_closed_loop():
+def make_fig10_closed_loop():
     set_pub_style()
     with open("results/closed_loop/closed_loop_comparison.json") as f:
         cl = json.load(f)
@@ -486,12 +456,11 @@ def make_fig11_closed_loop():
     ax.legend(loc="upper left", fontsize=6.8, frameon=True)
     ax.grid(True, axis="y")
 
-    save_fig(fig, "fig11_closed_loop_dynamics")
+    save_fig(fig, "fig10_closed_loop_dynamics")
 
 
 if __name__ == "__main__":
     make_fig07_cad_reconstruction()
     make_fig08_multiphysics_fea()
-    make_fig09_virtual_dfam()
-    make_fig10_thermal_inherent()
-    make_fig11_closed_loop()
+    make_fig09_virtual_dfam_complete()
+    make_fig10_closed_loop()
